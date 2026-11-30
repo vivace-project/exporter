@@ -55,6 +55,7 @@ final class GsaFeedWriter implements WriterInterface
 
     public function open(): void
     {
+        $this->bufferPart = 0;
         $this->generateNewPart();
     }
 
@@ -145,6 +146,7 @@ final class GsaFeedWriter implements WriterInterface
         );
 
         fclose($this->getBuffer());
+        $this->buffer = null;
     }
 
     /**

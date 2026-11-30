@@ -61,6 +61,7 @@ final class XlsWriter implements TypedWriterInterface
         }
 
         $this->file = $file;
+        $this->position = 0;
         fwrite($this->file, '<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><meta name=ProgId content=Excel.Sheet><meta name=Generator content="https://github.com/vivace-project/exporter"></head><body><table>');
     }
 
