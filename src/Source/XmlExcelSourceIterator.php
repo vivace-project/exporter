@@ -23,6 +23,11 @@ namespace Vivace\Exporter\Source;
  */
 final class XmlExcelSourceIterator extends AbstractXmlSourceIterator
 {
+    /**
+     * Whether the parser is inside a <Data> element, only its content is a value.
+     */
+    private bool $inData = false;
+
     public function __construct(string $filename, bool $hasHeaders = true)
     {
         parent::__construct($filename, $hasHeaders);
@@ -34,12 +39,20 @@ final class XmlExcelSourceIterator extends AbstractXmlSourceIterator
             case 'ss:Row':
             case 'Row':
                 $this->bufferedRow['i_'.$this->currentRowIndex] = [];
+                // a rewind in the middle of a <Data> element keeps the state of the previous parser
+                $this->inData = false;
 
                 break;
             case 'ss:Cell':
             case 'Cell':
                 // set empty values when opening Cell tag
                 $this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumnIndex] = '';
+                $this->inData = false;
+
+                break;
+            case 'ss:Data':
+            case 'Data':
+                $this->inData = true;
 
                 break;
         }
@@ -60,11 +73,21 @@ final class XmlExcelSourceIterator extends AbstractXmlSourceIterator
                 $this->currentColumnIndex++;
 
                 break;
+            case 'ss:Data':
+            case 'Data':
+                $this->inData = false;
+
+                break;
         }
     }
 
     public function tagContent(\XMLParser $parser, string $data): void
     {
+        // ignore the whitespace between the elements of an indented file
+        if (!$this->inData || !isset($this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumnIndex])) {
+            return;
+        }
+
         $this->bufferedRow['i_'.$this->currentRowIndex][$this->currentColumnIndex] .= $data;
     }
 }
