@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace Vivace\Exporter\Tests\Writer;
 
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\TestCase;
 use Vivace\Exporter\Writer\XmlExcelWriter;
 
@@ -119,5 +120,57 @@ final class XmlExcelWriterTest extends TestCase
         $content = file_get_contents($this->filename);
         static::assertIsString($content);
         static::assertStringContainsString($expected, $content);
+    }
+
+    public function testScalarValues(): void
+    {
+        $writer = new XmlExcelWriter($this->filename, false);
+        $writer->open();
+
+        $writer->write(['id' => 1, 'price' => 9.5, 'active' => true, 'deleted' => false, 'note' => null]);
+        $writer->close();
+
+        $expected = '<Row><Cell><Data ss:Type="Number">1</Data></Cell><Cell><Data ss:Type="Number">9.5</Data></Cell>'
+            .'<Cell><Data ss:Type="Boolean">1</Data></Cell><Cell><Data ss:Type="Boolean">0</Data></Cell>'
+            .'<Cell><Data ss:Type="String"></Data></Cell></Row>';
+
+        $content = file_get_contents($this->filename);
+        static::assertIsString($content);
+        static::assertStringContainsString($expected, $content);
+    }
+
+    public function testHeadersOfAList(): void
+    {
+        $writer = new XmlExcelWriter($this->filename, true);
+        $writer->open();
+
+        $writer->write(['john', 'doe']);
+        $writer->close();
+
+        $expected = '<Row><Cell><Data ss:Type="String">0</Data></Cell><Cell><Data ss:Type="String">1</Data></Cell></Row>';
+        $expected .= '<Row><Cell><Data ss:Type="String">john</Data></Cell><Cell><Data ss:Type="String">doe</Data></Cell></Row>';
+
+        $content = file_get_contents($this->filename);
+        static::assertIsString($content);
+        static::assertStringContainsString($expected, $content);
+    }
+
+    public function testNullValueOfAColumnWithAGivenType(): void
+    {
+        $writer = new XmlExcelWriter($this->filename, true, ['price' => 'Number']);
+        $writer->open();
+
+        $writer->write(['name' => 'free', 'price' => null]);
+        $writer->write(['name' => 'paid', 'price' => 9.5]);
+        $writer->close();
+
+        $content = file_get_contents($this->filename);
+        static::assertIsString($content);
+        static::assertStringContainsString('<Row><Cell><Data ss:Type="String">free</Data></Cell><Cell/></Row>', $content);
+
+        static::assertSame(
+            [['name', 'price'], ['free', null], ['paid', 9.5]],
+            IOFactory::createReader('Xml')->load($this->filename)->getActiveSheet()->toArray(null, true, false)
+        );
     }
 }
