@@ -19,7 +19,6 @@ namespace Vivace\Exporter\Source;
 use Symfony\Component\PropertyAccess\Exception\UnexpectedTypeException;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessor;
-use Symfony\Component\PropertyAccess\PropertyPath;
 
 /**
  * @phpstan-implements \Iterator<array<mixed>>
@@ -127,7 +126,8 @@ abstract class AbstractPropertySourceIterator implements \Iterator
             $propertyPath = $field;
 
             try {
-                $propertyValue = $this->propertyAccessor->getValue($current, new PropertyPath($propertyPath));
+                // a string path is parsed only once, the property accessor caches it
+                $propertyValue = $this->propertyAccessor->getValue($current, $propertyPath);
 
                 $data[$name] = $this->getValue($propertyValue);
             } catch (UnexpectedTypeException) {
