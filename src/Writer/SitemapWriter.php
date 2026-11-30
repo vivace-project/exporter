@@ -41,10 +41,11 @@ final class SitemapWriter implements WriterInterface
     private int $bufferPart = 0;
 
     /**
-     * @param string   $folder    The folder to store the sitemap.xml file
-     * @param string   $groupName Name of sub-sitemap (optional)
-     * @param string[] $headers   Indicate the need for namespace in the header sitemap
-     * @param bool     $autoIndex If you want to generate index of sitemap (optional)
+     * @param string      $folder    The folder to store the sitemap.xml file
+     * @param string      $groupName Name of sub-sitemap (optional)
+     * @param string[]    $headers   Indicate the need for namespace in the header sitemap
+     * @param bool        $autoIndex If you want to generate index of sitemap (optional)
+     * @param string|null $baseUrl   The public URL of the folder, used for the locations in the sitemap index
      *
      * @phpstan-param non-empty-string $folder
      */
@@ -53,6 +54,7 @@ final class SitemapWriter implements WriterInterface
         private string $groupName = '',
         private array $headers = [],
         private bool $autoIndex = true,
+        private ?string $baseUrl = null,
     ) {
         $this->pattern = 'sitemap_'.('' !== $this->groupName ? $this->groupName.'_' : '').'%05d.xml';
     }
@@ -75,7 +77,12 @@ final class SitemapWriter implements WriterInterface
 
     public function open(): void
     {
+        if (null !== $this->buffer) {
+            $this->closeSitemap();
+        }
+
         $this->bufferPart = 0;
+        $this->removeParts();
         $this->generateNewPart();
     }
 
@@ -99,10 +106,24 @@ final class SitemapWriter implements WriterInterface
         }
 
         if ($this->autoIndex) {
+            // NEXT_MAJOR: Throw an exception instead.
+            if (null === $this->baseUrl) {
+                @trigger_error(\sprintf(
+                    'Generating the sitemap index without passing a base URL to "%s::__construct()" is deprecated'
+                    .' since vivace-project/exporter 3.x and will throw an exception in version 4.0.'
+                    .' Pass the public URL of the sitemap folder or disable the auto index.',
+                    self::class
+                ), \E_USER_DEPRECATED);
+            }
+
+            $suffix = '' !== $this->groupName ? '_'.$this->groupName : '';
+
+            // only the parts of this writer, not the index or the parts of another group
             self::generateSitemapIndex(
                 $this->folder,
-                'sitemap_'.('' !== $this->groupName ? $this->groupName.'_' : '').'*.xml',
-                'sitemap'.('' !== $this->groupName ? '_'.$this->groupName : '').'.xml'
+                rtrim($this->baseUrl ?? '', '/'),
+                'sitemap'.$suffix.'_[0-9][0-9][0-9][0-9][0-9].xml',
+                'sitemap'.$suffix.'.xml'
             );
         }
     }
@@ -145,6 +166,27 @@ final class SitemapWriter implements WriterInterface
         $content .= '</sitemapindex>';
 
         file_put_contents(\sprintf('%s/%s', $folder, $filename), $content);
+    }
+
+    /**
+     * Removes the parts of a previous export, otherwise a smaller export would leave
+     * some of them in the folder and in the index. Only the file names of this writer
+     * are removed.
+     *
+     * @throws \RuntimeException
+     */
+    private function removeParts(): void
+    {
+        for ($part = 1;; ++$part) {
+            $file = $this->folder.'/'.\sprintf($this->pattern, $part);
+            if (!is_file($file)) {
+                return;
+            }
+
+            if (!unlink($file)) {
+                throw new \RuntimeException(\sprintf('Cannot remove the sitemap part %s.', $file));
+            }
+        }
     }
 
     /**
