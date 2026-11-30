@@ -98,6 +98,11 @@ abstract class AbstractXmlSourceIterator implements \Iterator
 
     final public function next(): void
     {
+        // nothing to read after the end, valid() may already have freed the file and the parser
+        if (null === $this->currentRow) {
+            return;
+        }
+
         $this->parseRow();
         $this->prepareCurrentRow();
         ++$this->position;
@@ -105,6 +110,11 @@ abstract class AbstractXmlSourceIterator implements \Iterator
 
     final public function rewind(): void
     {
+        // a rewind before the end of the previous iteration
+        if (\is_resource($this->file)) {
+            fclose($this->file);
+        }
+
         $this->parser = xml_parser_create();
         xml_set_element_handler($this->parser, $this->tagStart(...), $this->tagEnd(...));
         xml_set_character_data_handler($this->parser, $this->tagContent(...));
@@ -131,12 +141,13 @@ abstract class AbstractXmlSourceIterator implements \Iterator
 
     final public function valid(): bool
     {
-        \assert(null !== $this->parser);
-        \assert(\is_resource($this->file));
-
         if (!\is_array($this->currentRow)) {
-            xml_parser_free($this->parser);
-            fclose($this->file);
+            // free the file and the parser only once, valid() may be called again
+            if (\is_resource($this->file)) {
+                fclose($this->file);
+            }
+            $this->file = null;
+            $this->parser = null;
 
             return false;
         }
