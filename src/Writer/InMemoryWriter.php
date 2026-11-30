@@ -31,9 +31,13 @@ final class InMemoryWriter implements WriterInterface
         $this->elements = [];
     }
 
+    /**
+     * The written elements stay available, open() resets them for the next export.
+     *
+     * @phpstan-throws void
+     */
     public function close(): void
     {
-        unset($this->elements);
     }
 
     /**
