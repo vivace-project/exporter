@@ -16,6 +16,8 @@ declare(strict_types=1);
 
 namespace Vivace\Exporter\Writer;
 
+use Vivace\Exporter\Exception\InvalidDataFormatException;
+
 /**
  * Generates a GSA feed.
  *
@@ -63,9 +65,9 @@ final class GsaFeedWriter implements WriterInterface
     {
         $line = \sprintf(
             "        <record url=\"%s\" mimetype=\"%s\" action=\"%s\"/>\n",
-            $data['url'],
-            $data['mime_type'],
-            $data['action']
+            self::escape($data['url']),
+            self::escape($data['mime_type']),
+            self::escape($data['action'])
         );
 
         // + 18 corresponding to the length of the closing tags
@@ -113,6 +115,9 @@ final class GsaFeedWriter implements WriterInterface
         }
         $this->buffer = $buffer;
 
+        $datasource = self::escape($this->datasource);
+        $feedtype = self::escape($this->feedtype);
+
         $written = fwrite(
             $this->buffer,
             <<<XML
@@ -120,8 +125,8 @@ final class GsaFeedWriter implements WriterInterface
                 <!DOCTYPE gsafeed PUBLIC "-//Google//DTD GSA Feeds//EN" "$this->dtd">
                 <gsafeed>
                     <header>
-                        <datasource>$this->datasource</datasource>
-                        <feedtype>$this->feedtype</feedtype>
+                        <datasource>$datasource</datasource>
+                        <feedtype>$feedtype</feedtype>
                     </header>
 
                     <group>
@@ -133,6 +138,22 @@ final class GsaFeedWriter implements WriterInterface
         }
 
         $this->bufferSize += $written;
+    }
+
+    /**
+     * Escapes a value for XML content and attributes, e.g. the "&" of a query string.
+     */
+    private static function escape(mixed $value): string
+    {
+        if (null === $value) {
+            return '';
+        }
+
+        if (!\is_scalar($value) && !$value instanceof \Stringable) {
+            throw new InvalidDataFormatException(\sprintf('A GSA feed value must be a scalar, %s given.', get_debug_type($value)));
+        }
+
+        return htmlspecialchars((string) $value, \ENT_XML1 | \ENT_QUOTES | \ENT_SUBSTITUTE, 'UTF-8');
     }
 
     private function closeFeed(): void

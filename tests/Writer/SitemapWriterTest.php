@@ -366,6 +366,69 @@ final class SitemapWriterTest extends TestCase
         static::assertStringContainsString('<loc>/sitemap_00001.xml</loc>', $index);
     }
 
+    public function testValuesAreEscaped(): void
+    {
+        $writer = new SitemapWriter($this->folder, '', ['image', 'video'], false);
+        $writer->open();
+        $writer->write(['url' => 'https://vivace-project.org/search?q=export&page=2']);
+        $writer->write([
+            'url' => 'https://vivace-project.org/gallery?a=1&b=2',
+            'type' => 'image',
+            'images' => [['url' => 'https://vivace-project.org/image.jpg?w=100&h=100', 'caption' => 'Fish & Chips <3']],
+        ]);
+        $writer->write([
+            'url' => 'https://vivace-project.org/video?id=1&autoplay=0',
+            'type' => 'video',
+            'video' => ['title' => 'Tom & Jerry', 'thumbnail' => 'https://vivace-project.org/thumb.jpg?w=1&h=1'],
+        ]);
+        $writer->close();
+
+        $generatedFile = file_get_contents($this->folder.'/sitemap_00001.xml');
+        static::assertIsString($generatedFile);
+
+        // this will throw an exception if the xml is invalid
+        $xml = new \SimpleXMLElement($generatedFile);
+
+        static::assertSame('https://vivace-project.org/search?q=export&page=2', (string) $xml->url[0]->loc);
+        static::assertSame('Fish & Chips <3', (string) $xml->url[1]->children('image', true)->image->caption);
+        static::assertSame('Tom & Jerry', (string) $xml->url[2]->children('video', true)->video->title);
+    }
+
+    public function testIndexLocationsAreEscaped(): void
+    {
+        $writer = new SitemapWriter($this->folder, 'r&d', [], false);
+        $writer->open();
+        $writer->write(['url' => 'https://vivace-project.org/r&d/']);
+        $writer->close();
+
+        SitemapWriter::generateSitemapIndex($this->folder, 'https://vivace-project.org/r&d');
+
+        $index = file_get_contents($this->folder.'/sitemap.xml');
+        static::assertIsString($index);
+
+        // this will throw an exception if the xml is invalid
+        $xml = new \SimpleXMLElement($index);
+
+        static::assertSame('https://vivace-project.org/r&d/sitemap_r&d_00001.xml', (string) $xml->sitemap[0]->loc);
+    }
+
+    public function testAutoIndexLocationsAreEscaped(): void
+    {
+        $writer = new SitemapWriter($this->folder, 'r&d', [], true, 'https://vivace-project.org/r&d');
+        $writer->open();
+        $writer->write(['url' => 'https://vivace-project.org/r&d/']);
+        $writer->close();
+
+        $index = file_get_contents($this->folder.'/sitemap_r&d.xml');
+        static::assertIsString($index);
+
+        // this will throw an exception if the xml is invalid
+        $xml = new \SimpleXMLElement($index);
+
+        static::assertCount(1, $xml->sitemap);
+        static::assertSame('https://vivace-project.org/r&d/sitemap_r&d_00001.xml', (string) $xml->sitemap[0]->loc);
+    }
+
     /**
      * @return string[]
      */
