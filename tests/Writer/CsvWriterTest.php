@@ -176,4 +176,19 @@ final class CsvWriterTest extends TestCase
 
         new CsvWriter($this->filename, ',', '"', '\\\\');
     }
+
+    public function testTerminateDoesNotChangeLineBreaksInValues(): void
+    {
+        $writer = new CsvWriter($this->filename, ',', '"', '\\', true, false, "\r\n");
+        $writer->open();
+
+        $writer->write(['note' => "line 1\nline 2"]);
+        $writer->write(['note' => "a\n\nb"]);
+        $writer->write(['note' => '']);
+
+        $writer->close();
+
+        $content = file_get_contents($this->filename);
+        static::assertSame("note\r\n\"line 1\nline 2\"\r\n\"a\n\nb\"\r\n\r\n", $content);
+    }
 }
