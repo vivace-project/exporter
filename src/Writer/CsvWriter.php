@@ -33,6 +33,8 @@ final class CsvWriter implements TypedWriterInterface
 
     private int $position;
 
+    private ColumnMapper $columnMapper;
+
     /**
      * @param string $escape One character, or an empty string to disable the escape character
      *                       and write RFC 4180 compliant CSV
@@ -50,6 +52,7 @@ final class CsvWriter implements TypedWriterInterface
         private string $terminate = "\n",
     ) {
         $this->position = 0;
+        $this->columnMapper = new ColumnMapper();
 
         if (1 !== \strlen($delimiter) || 1 !== \strlen($enclosure) || \strlen($escape) > 1) {
             throw new InvalidDataFormatException(<<<'EXCEPTION'
@@ -83,6 +86,7 @@ final class CsvWriter implements TypedWriterInterface
         }
         $this->file = $file;
         $this->position = 0;
+        $this->columnMapper->reset();
 
         if (true === $this->withBom) {
             fprintf($this->getFile(), \chr(0xEF).\chr(0xBB).\chr(0xBF));
@@ -96,6 +100,8 @@ final class CsvWriter implements TypedWriterInterface
 
     public function write(array $data): void
     {
+        $data = $this->columnMapper->map($data);
+
         if (0 === $this->position && $this->showHeaders) {
             fputcsv($this->getFile(), array_keys($data), $this->delimiter, $this->enclosure, $this->escape, $this->terminate);
 

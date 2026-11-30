@@ -33,6 +33,8 @@ final class XlsWriter implements TypedWriterInterface
 
     private int $position = 0;
 
+    private ColumnMapper $columnMapper;
+
     /**
      * @throws \RuntimeException
      */
@@ -40,6 +42,8 @@ final class XlsWriter implements TypedWriterInterface
         private string $filename,
         private bool $showHeaders = true,
     ) {
+        $this->columnMapper = new ColumnMapper();
+
         if (is_file($filename)) {
             throw new \RuntimeException(\sprintf('The file %s already exists', $filename));
         }
@@ -64,6 +68,7 @@ final class XlsWriter implements TypedWriterInterface
 
         $this->file = $file;
         $this->position = 0;
+        $this->columnMapper->reset();
         fwrite($this->file, '<html><head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><meta name=ProgId content=Excel.Sheet><meta name=Generator content="https://github.com/vivace-project/exporter"></head><body><table>');
     }
 
@@ -75,6 +80,8 @@ final class XlsWriter implements TypedWriterInterface
 
     public function write(array $data): void
     {
+        $data = $this->columnMapper->map($data);
+
         $this->init($data);
 
         fwrite($this->getFile(), '<tr>');
