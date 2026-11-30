@@ -41,14 +41,11 @@ final class CsvWriterTest extends TestCase
         }
     }
 
-    public function testInvalidDataFormat(): void
+    public function testInvalidEnclosureIsRejectedWhenTheWriterIsCreated(): void
     {
         $this->expectException(InvalidDataFormatException::class);
 
-        $writer = new CsvWriter($this->filename, ',', '', '\\', false);
-        $writer->open();
-
-        $writer->write(['john "2', 'doe', '1']);
+        new CsvWriter($this->filename, ',', '', '\\', false);
     }
 
     public function testEnclosureFormating(): void
@@ -147,5 +144,36 @@ final class CsvWriterTest extends TestCase
         $content = file_get_contents($this->filename);
         static::assertIsString($content);
         static::assertSame($expected, trim($content));
+    }
+
+    public function testEmptyEscapeWritesRfc4180Csv(): void
+    {
+        $value = '{"msg":"say \\"hi\\""}';
+
+        $writer = new CsvWriter($this->filename, ',', '"', '');
+        $writer->open();
+        $writer->write(['payload' => $value, 'next' => 'x']);
+        $writer->close();
+
+        $file = fopen($this->filename, 'r');
+        static::assertIsResource($file);
+        fgetcsv($file, 0, ',', '"', '');
+
+        static::assertSame([$value, 'x'], fgetcsv($file, 0, ',', '"', ''));
+        fclose($file);
+    }
+
+    public function testInvalidDelimiterIsRejectedWhenTheWriterIsCreated(): void
+    {
+        $this->expectException(InvalidDataFormatException::class);
+
+        new CsvWriter($this->filename, ';;');
+    }
+
+    public function testInvalidEscapeIsRejectedWhenTheWriterIsCreated(): void
+    {
+        $this->expectException(InvalidDataFormatException::class);
+
+        new CsvWriter($this->filename, ',', '"', '\\\\');
     }
 }
