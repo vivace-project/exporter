@@ -18,7 +18,9 @@ namespace Vivace\Exporter\Tests\Bridge\Symfony\DependencyInjection;
 
 use Matthias\SymfonyConfigTest\PhpUnit\ConfigurationTestCaseTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Processor;
 use Vivace\Exporter\Bridge\Symfony\DependencyInjection\Configuration;
 
 final class ConfigurationTest extends TestCase
@@ -112,5 +114,53 @@ final class ConfigurationTest extends TestCase
         $this->assertConfigurationIsInvalid([
             ['exporter' => ['default_writers' => ['csv', 'pdf']]],
         ], 'The value "pdf" is not allowed for path "vivace_exporter.exporter.default_writers.1"');
+    }
+
+    /**
+     * NEXT_MAJOR: Remove this test.
+     */
+    #[IgnoreDeprecations]
+    public function testXmlShowHeadersIsDeprecated(): void
+    {
+        $this->expectUserDeprecationMessage('Since vivace-project/exporter 3.x: The "show_headers" option of "vivace_exporter.writers.xml" is deprecated and has no effect, the XML writer always uses the column names. Remove it.');
+
+        $this->processConfiguration([['writers' => ['xml' => ['show_headers' => false]]]]);
+    }
+
+    /**
+     * NEXT_MAJOR: Remove this test.
+     */
+    #[IgnoreDeprecations]
+    public function testFilenameIsDeprecated(): void
+    {
+        $this->expectUserDeprecationMessage('Since vivace-project/exporter 3.x: The "filename" option of "vivace_exporter.writers.csv" is deprecated and will be removed in 4.0. The exporter service streams the export into the HTTP response, which only works with the default "php://output". A path to a file breaks the exporter service from the second request on. Remove the option.');
+
+        $this->processConfiguration([['writers' => ['csv' => ['filename' => '/tmp/export.csv']]]]);
+    }
+
+    public function testDefaultConfigurationIsNotDeprecated(): void
+    {
+        $deprecations = [];
+        set_error_handler(static function (int $type, string $message) use (&$deprecations): bool {
+            $deprecations[] = $message;
+
+            return true;
+        }, \E_USER_DEPRECATED);
+
+        try {
+            $this->processConfiguration([['writers' => ['csv' => ['delimiter' => ';'], 'xml' => ['main_element' => 'items']]]]);
+        } finally {
+            restore_error_handler();
+        }
+
+        static::assertSame([], $deprecations);
+    }
+
+    /**
+     * @param array<mixed> $configs
+     */
+    private function processConfiguration(array $configs): void
+    {
+        (new Processor())->processConfiguration($this->getConfiguration(), $configs);
     }
 }

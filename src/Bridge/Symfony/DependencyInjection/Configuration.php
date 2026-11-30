@@ -27,6 +27,10 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  */
 final class Configuration implements ConfigurationInterface
 {
+    private const FILENAME_DEPRECATION = 'The "%node%" option of "%path%" is deprecated and will be removed in 4.0.'
+        .' The exporter service streams the export into the HTTP response, which only works with the default "php://output".'
+        .' A path to a file breaks the exporter service from the second request on. Remove the option.';
+
     /**
      * @return TreeBuilder<'array'>
      */
@@ -61,9 +65,15 @@ final class Configuration implements ConfigurationInterface
                         ->arrayNode('csv')
                             ->addDefaultsIfNotSet()
                             ->children()
+                                // NEXT_MAJOR: Remove the "filename" option.
                                 ->scalarNode('filename')
                                     ->defaultValue('php://output')
                                     ->info('path to the output file')
+                                    ->setDeprecated(
+                                        'vivace-project/exporter',
+                                        '3.x',
+                                        self::FILENAME_DEPRECATION
+                                    )
                                 ->end()
                                 ->scalarNode('delimiter')
                                     ->defaultValue(',')
@@ -102,18 +112,30 @@ final class Configuration implements ConfigurationInterface
                         ->arrayNode('json')
                             ->addDefaultsIfNotSet()
                             ->children()
+                                // NEXT_MAJOR: Remove the "filename" option.
                                 ->scalarNode('filename')
                                     ->defaultValue('php://output')
                                     ->info('path to the output file')
+                                    ->setDeprecated(
+                                        'vivace-project/exporter',
+                                        '3.x',
+                                        self::FILENAME_DEPRECATION
+                                    )
                                 ->end()
                             ->end()
                         ->end()
                         ->arrayNode('xls')
                             ->addDefaultsIfNotSet()
                             ->children()
+                                // NEXT_MAJOR: Remove the "filename" option.
                                 ->scalarNode('filename')
                                     ->defaultValue('php://output')
                                     ->info('path to the output file')
+                                    ->setDeprecated(
+                                        'vivace-project/exporter',
+                                        '3.x',
+                                        self::FILENAME_DEPRECATION
+                                    )
                                 ->end()
                                 ->booleanNode('show_headers')
                                     ->defaultValue(true)
@@ -124,9 +146,15 @@ final class Configuration implements ConfigurationInterface
                         ->arrayNode('xlsx')
                             ->addDefaultsIfNotSet()
                             ->children()
+                                // NEXT_MAJOR: Remove the "filename" option.
                                 ->scalarNode('filename')
                                     ->defaultValue('php://output')
                                     ->info('path to the output file')
+                                    ->setDeprecated(
+                                        'vivace-project/exporter',
+                                        '3.x',
+                                        self::FILENAME_DEPRECATION
+                                    )
                                 ->end()
                                 ->booleanNode('show_headers')
                                     ->defaultValue(true)
@@ -141,13 +169,25 @@ final class Configuration implements ConfigurationInterface
                         ->arrayNode('xml')
                             ->addDefaultsIfNotSet()
                             ->children()
+                                // NEXT_MAJOR: Remove the "filename" option.
                                 ->scalarNode('filename')
                                     ->defaultValue('php://output')
                                     ->info('path to the output file')
+                                    ->setDeprecated(
+                                        'vivace-project/exporter',
+                                        '3.x',
+                                        self::FILENAME_DEPRECATION
+                                    )
                                 ->end()
+                                // NEXT_MAJOR: Remove the "show_headers" option of the XML writer.
                                 ->booleanNode('show_headers')
                                     ->defaultValue(true)
-                                    ->info('add column names as the first line')
+                                    ->info('has no effect, the XML writer always uses the column names')
+                                    ->setDeprecated(
+                                        'vivace-project/exporter',
+                                        '3.x',
+                                        'The "%node%" option of "%path%" is deprecated and has no effect, the XML writer always uses the column names. Remove it.'
+                                    )
                                 ->end()
                                 ->scalarNode('main_element')
                                     ->defaultValue('datas')
