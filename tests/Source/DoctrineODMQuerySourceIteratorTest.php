@@ -47,6 +47,11 @@ final class DoctrineODMQuerySourceIteratorTest extends TestCase
 
     protected function tearDown(): void
     {
+        // setUp() skipped the test before creating the document manager
+        if (!isset($this->dm)) {
+            return;
+        }
+
         $this->dm->createQueryBuilder(Document::class)
             ->remove()
             ->getQuery()
