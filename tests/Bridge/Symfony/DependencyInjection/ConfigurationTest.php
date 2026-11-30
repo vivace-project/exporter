@@ -96,4 +96,21 @@ final class ConfigurationTest extends TestCase
         yield ['enclosure', ''];
         yield ['escape', '\\\\'];
     }
+
+    public function testDefaultWritersOfALaterFileReplaceTheEarlierOnes(): void
+    {
+        $this->assertProcessedConfigurationEquals([
+            ['exporter' => ['default_writers' => ['csv', 'json']]],
+            ['exporter' => ['default_writers' => ['xml']]],
+        ], [
+            'exporter' => ['default_writers' => ['xml']],
+        ], 'exporter.default_writers');
+    }
+
+    public function testUnknownDefaultWriterIsRejected(): void
+    {
+        $this->assertConfigurationIsInvalid([
+            ['exporter' => ['default_writers' => ['csv', 'pdf']]],
+        ], 'The value "pdf" is not allowed for path "vivace_exporter.exporter.default_writers.1"');
+    }
 }
