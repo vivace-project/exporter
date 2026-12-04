@@ -11,6 +11,9 @@
     <testsuites>
         <testsuite name="VivaceExporter Test Suite">
             <directory>./tests/</directory>
+            <!-- The Doctrine MongoDB ODM support is deactivated: its development
+                 requirement needs ext-mongodb, its test a MongoDB server. -->
+            <exclude>./tests/Source/DoctrineODMQuerySourceIteratorTest.php</exclude>
         </testsuite>
     </testsuites>
 

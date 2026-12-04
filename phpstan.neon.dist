@@ -7,6 +7,12 @@ parameters:
     paths:
         - src
         - tests
+    # The Doctrine MongoDB ODM support is deactivated: without doctrine/mongodb-odm, its source iterator, test and
+    # fixture refer to classes PHPStan cannot find.
+    excludePaths:
+        - src/Source/DoctrineODMQuerySourceIterator.php
+        - tests/Source/DoctrineODMQuerySourceIteratorTest.php
+        - tests/Source/Fixtures/Document.php
     scanFiles:
         - vendor/symfony/dependency-injection/Loader/Configurator/ContainerConfigurator.php
     treatPhpDocTypesAsCertain: false
