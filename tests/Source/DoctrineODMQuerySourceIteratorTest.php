@@ -3,22 +3,25 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the Sonata Project package.
+ * This file is part of the Vivace project.
  *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ *
+ * ---------------------------------------------------------------
+ *
+ * Originally part of the Sonata Project package.
  * (c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
  */
 
-namespace Sonata\Exporter\Tests\Source;
+namespace Vivace\Exporter\Tests\Source;
 
 use Doctrine\ODM\MongoDB\Configuration;
 use Doctrine\ODM\MongoDB\DocumentManager;
 use Doctrine\ODM\MongoDB\Mapping\Driver\AttributeDriver;
 use PHPUnit\Framework\TestCase;
-use Sonata\Exporter\Source\DoctrineODMQuerySourceIterator;
-use Sonata\Exporter\Tests\Source\Fixtures\Document;
+use Vivace\Exporter\Source\DoctrineODMQuerySourceIterator;
+use Vivace\Exporter\Tests\Source\Fixtures\Document;
 
 final class DoctrineODMQuerySourceIteratorTest extends TestCase
 {

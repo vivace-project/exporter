@@ -3,18 +3,21 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the Sonata Project package.
+ * This file is part of the Vivace project.
  *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ *
+ * ---------------------------------------------------------------
+ *
+ * Originally part of the Sonata Project package.
  * (c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
  */
 
-namespace Sonata\Exporter\Tests\Writer;
+namespace Vivace\Exporter\Tests\Writer;
 
 use PHPUnit\Framework\TestCase;
-use Sonata\Exporter\Writer\SitemapWriter;
+use Vivace\Exporter\Writer\SitemapWriter;
 
 final class SitemapWriterTest extends TestCase
 {
@@ -25,7 +28,7 @@ final class SitemapWriterTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->folder = sys_get_temp_dir().'/sonata_exporter_test';
+        $this->folder = sys_get_temp_dir().'/vivace_exporter_test';
 
         $this->tearDown();
 
@@ -56,7 +59,7 @@ final class SitemapWriterTest extends TestCase
         $writer = new SitemapWriter($this->folder);
         $writer->open();
         $writer->write([
-            'url' => 'https://sonata-project.org/bundle/',
+            'url' => 'https://vivace-project.org/bundle/',
             'lastmod' => '2012-12-26',
             'change' => 'daily',
         ]);
@@ -75,7 +78,7 @@ final class SitemapWriterTest extends TestCase
         $expected = <<<'XML_WRAP'
             <?xml version="1.0" encoding="UTF-8"?>
             <urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-                <url><loc>https://sonata-project.org/bundle/</loc><lastmod>2012-12-26</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
+                <url><loc>https://vivace-project.org/bundle/</loc><lastmod>2012-12-26</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
             </urlset>
             XML_WRAP;
 
@@ -87,20 +90,20 @@ final class SitemapWriterTest extends TestCase
         $writer = new SitemapWriter($this->folder, 'test', ['image'], false);
         $writer->open();
         $writer->write([
-            'url' => 'https://sonata-project.org/bundle/',
+            'url' => 'https://vivace-project.org/bundle/',
             'lastmod' => '2012-12-26',
             'change' => 'daily',
             'type' => 'default',
         ]);
         $writer->write([
-            'url' => 'https://sonata-project.org/bundle/',
+            'url' => 'https://vivace-project.org/bundle/',
             'lastmod' => '2012-12-26',
             'change' => 'weekly',
             'type' => 'image',
             'images' => [
                 [
-                    'url' => 'https://sonata-project.org/uploads/media/default/0001/01/thumb_1_default_small.jpg',
-                    'caption' => 'sonata img',
+                    'url' => 'https://vivace-project.org/uploads/media/default/0001/01/thumb_1_default_small.jpg',
+                    'caption' => 'vivace img',
                 ],
             ],
         ]);
@@ -111,7 +114,7 @@ final class SitemapWriterTest extends TestCase
         static::assertCount(1, $generatedFiles);
         static::assertSame($this->folder.'/sitemap_test_00001.xml', $generatedFiles[0]);
 
-        SitemapWriter::generateSitemapIndex($this->folder, 'https://sonata-project.org');
+        SitemapWriter::generateSitemapIndex($this->folder, 'https://vivace-project.org');
 
         $generatedFiles = $this->getFiles();
 
@@ -126,8 +129,8 @@ final class SitemapWriterTest extends TestCase
         $expected = <<<'XML_WRAP'
             <?xml version="1.0" encoding="UTF-8"?>
             <urlset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9 http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-                <url><loc>https://sonata-project.org/bundle/</loc><lastmod>2012-12-26</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
-                <url><loc>https://sonata-project.org/bundle/</loc><image:image><image:loc>https://sonata-project.org/uploads/media/default/0001/01/thumb_1_default_small.jpg</image:loc><image:caption>sonata img</image:caption></image:image></url>
+                <url><loc>https://vivace-project.org/bundle/</loc><lastmod>2012-12-26</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
+                <url><loc>https://vivace-project.org/bundle/</loc><image:image><image:loc>https://vivace-project.org/uploads/media/default/0001/01/thumb_1_default_small.jpg</image:loc><image:caption>vivace img</image:caption></image:image></url>
             </urlset>
             XML_WRAP;
 

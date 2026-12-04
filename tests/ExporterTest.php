@@ -3,26 +3,29 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the Sonata Project package.
+ * This file is part of the Vivace project.
  *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ *
+ * ---------------------------------------------------------------
+ *
+ * Originally part of the Sonata Project package.
  * (c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
  */
 
-namespace Sonata\Exporter\Tests;
+namespace Vivace\Exporter\Tests;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Sonata\Exporter\Exporter;
-use Sonata\Exporter\Source\ArraySourceIterator;
-use Sonata\Exporter\Writer\CsvWriter;
-use Sonata\Exporter\Writer\JsonWriter;
-use Sonata\Exporter\Writer\TypedWriterInterface;
-use Sonata\Exporter\Writer\XlsWriter;
-use Sonata\Exporter\Writer\XmlWriter;
 use Symfony\Component\HttpFoundation\Response;
+use Vivace\Exporter\Exporter;
+use Vivace\Exporter\Source\ArraySourceIterator;
+use Vivace\Exporter\Writer\CsvWriter;
+use Vivace\Exporter\Writer\JsonWriter;
+use Vivace\Exporter\Writer\TypedWriterInterface;
+use Vivace\Exporter\Writer\XlsWriter;
+use Vivace\Exporter\Writer\XmlWriter;
 
 final class ExporterTest extends TestCase
 {

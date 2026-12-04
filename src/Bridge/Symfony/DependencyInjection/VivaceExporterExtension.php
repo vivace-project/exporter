@@ -3,15 +3,18 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the Sonata Project package.
+ * This file is part of the Vivace project.
  *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ *
+ * ---------------------------------------------------------------
+ *
+ * Originally part of the Sonata Project package.
  * (c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
  */
 
-namespace Sonata\Exporter\Bridge\Symfony\DependencyInjection;
+namespace Vivace\Exporter\Bridge\Symfony\DependencyInjection;
 
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\Config\FileLocator;
@@ -22,7 +25,7 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 /**
  * @author Grégoire Paris <postmaster@greg0ire.fr>
  */
-final class SonataExporterExtension extends Extension
+final class VivaceExporterExtension extends Extension
 {
     /**
      * @param array<mixed> $configs
@@ -47,8 +50,8 @@ final class SonataExporterExtension extends Extension
     {
         foreach (['csv', 'json', 'xls', 'xlsx', 'xml'] as $format) {
             if (\in_array($format, $config['default_writers'], true)) {
-                $container->getDefinition('sonata.exporter.writer.'.$format)->addTag(
-                    'sonata.exporter.writer'
+                $container->getDefinition('vivace.exporter.writer.'.$format)->addTag(
+                    'vivace.exporter.writer'
                 );
             }
         }
@@ -62,7 +65,7 @@ final class SonataExporterExtension extends Extension
         foreach ($config as $format => $settings) {
             foreach ($settings as $key => $value) {
                 $container->setParameter(\sprintf(
-                    'sonata.exporter.writer.%s.%s',
+                    'vivace.exporter.writer.%s.%s',
                     $format,
                     $key
                 ), $value);

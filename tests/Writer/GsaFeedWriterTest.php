@@ -3,18 +3,21 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the Sonata Project package.
+ * This file is part of the Vivace project.
  *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ *
+ * ---------------------------------------------------------------
+ *
+ * Originally part of the Sonata Project package.
  * (c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
  */
 
-namespace Sonata\Exporter\Tests\Writer;
+namespace Vivace\Exporter\Tests\Writer;
 
 use PHPUnit\Framework\TestCase;
-use Sonata\Exporter\Writer\GsaFeedWriter;
+use Vivace\Exporter\Writer\GsaFeedWriter;
 
 /**
  * Tests the GSA feed writer class.
@@ -36,7 +39,7 @@ final class GsaFeedWriterTest extends TestCase
      */
     protected function setUp(): void
     {
-        $path = sys_get_temp_dir().\DIRECTORY_SEPARATOR.'sonata_exporter_test';
+        $path = sys_get_temp_dir().\DIRECTORY_SEPARATOR.'vivace_exporter_test';
         $this->folder = new \SplFileInfo($path);
 
         $this->tearDown();
@@ -78,12 +81,12 @@ final class GsaFeedWriterTest extends TestCase
         $writer = new GsaFeedWriter($this->folder, $this->dtd, $this->datasource, $this->feedtype);
         $writer->open();
         $writer->write([
-            'url' => 'https://sonata-project.org/about',
+            'url' => 'https://vivace-project.org/about',
             'mime_type' => 'text/html',
             'action' => 'add',
         ]);
         $writer->write([
-            'url' => 'https://sonata-project.org/bundles/',
+            'url' => 'https://vivace-project.org/bundles/',
             'mime_type' => 'text/html',
             'action' => 'delete',
         ]);
@@ -110,8 +113,8 @@ final class GsaFeedWriterTest extends TestCase
                 </header>
 
                 <group>
-                    <record url="https://sonata-project.org/about" mimetype="text/html" action="add"/>
-                    <record url="https://sonata-project.org/bundles/" mimetype="text/html" action="delete"/>
+                    <record url="https://vivace-project.org/about" mimetype="text/html" action="add"/>
+                    <record url="https://vivace-project.org/bundles/" mimetype="text/html" action="delete"/>
                 </group>
             </gsafeed>
             XML;

@@ -3,20 +3,23 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the Sonata Project package.
+ * This file is part of the Vivace project.
  *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ *
+ * ---------------------------------------------------------------
+ *
+ * Originally part of the Sonata Project package.
  * (c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
  */
 
-namespace Sonata\Exporter\Tests\Source;
+namespace Vivace\Exporter\Tests\Source;
 
 use Doctrine\DBAL\Driver;
 use Doctrine\DBAL\DriverManager;
 use PHPUnit\Framework\TestCase;
-use Sonata\Exporter\Source\DoctrineDBALConnectionSourceIterator;
+use Vivace\Exporter\Source\DoctrineDBALConnectionSourceIterator;
 
 final class DoctrineDBALConnectionSourceIteratorTest extends TestCase
 {

@@ -3,18 +3,21 @@
 declare(strict_types=1);
 
 /*
- * This file is part of the Sonata Project package.
+ * This file is part of the Vivace project.
  *
+ * For the full copyright and license information, please view
+ * the LICENSE file that was distributed with this source code.
+ *
+ * ---------------------------------------------------------------
+ *
+ * Originally part of the Sonata Project package.
  * (c) Thomas Rabaix <thomas.rabaix@sonata-project.org>
- *
- * For the full copyright and license information, please view the LICENSE
- * file that was distributed with this source code.
  */
 
-namespace Sonata\Exporter\Tests\Source;
+namespace Vivace\Exporter\Tests\Source;
 
 use PHPUnit\Framework\TestCase;
-use Sonata\Exporter\Source\PDOStatementSourceIterator;
+use Vivace\Exporter\Source\PDOStatementSourceIterator;
 
 final class PDOStatementSourceIteratorTest extends TestCase
 {
@@ -24,7 +27,7 @@ final class PDOStatementSourceIteratorTest extends TestCase
 
     protected function setUp(): void
     {
-        $path = tempnam(sys_get_temp_dir(), 'Sonata_exporter_');
+        $path = tempnam(sys_get_temp_dir(), 'Vivace_exporter_');
         static::assertNotFalse($path);
         $this->pathToDb = $path;
 
