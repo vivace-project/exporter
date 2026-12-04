@@ -3,3 +3,8 @@ parameters:
         - # https://github.com/phpstan/phpstan-strict-rules/issues/130
             message: '#^Call to static method PHPUnit\\Framework\\Assert::.* will always evaluate to true\.$#'
             path: tests/
+        - # The parser is created in the line before; the current PHPStan forgets that after the first call that
+          # takes methods of $this.
+            identifier: argument.type
+            path: src/Source/AbstractXmlSourceIterator.php
+            count: 3
