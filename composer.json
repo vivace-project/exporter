@@ -1,26 +1,31 @@
 {
     "name": "vivace-project/exporter",
-    "description": "Lightweight Exporter library",
+    "description": "Lightweight library to export data as CSV, JSON, XML, XLS, XLSX or sitemap, with Symfony integration",
     "license": "MIT",
     "type": "library",
     "keywords": [
-        "bundle",
-        "client",
         "csv",
         "data",
         "export",
-        "symfony-bundle",
+        "json",
+        "symfony",
+        "vivace",
         "xls",
-        "xlsx"
+        "xlsx",
+        "xml"
     ],
     "authors": [
         {
-            "name": "Thomas Rabaix",
-            "email": "thomas.rabaix@gmail.com",
-            "homepage": "https://vivace-project.org/"
+            "name": "Vivace contributors",
+            "homepage": "https://github.com/vivace-project/core/graphs/contributors"
         }
     ],
-    "homepage": "https://docs.vivace-project.org/projects/exporter",
+    "homepage": "https://vivace-project.org/",
+    "support": {
+        "issues": "https://github.com/vivace-project/core/issues",
+        "source": "https://github.com/vivace-project/core/tree/main/packages/exporter",
+        "security": "https://github.com/vivace-project/core/security/policy"
+    },
     "require": {
         "php": "^8.2"
     },
@@ -76,5 +81,10 @@
             "phpstan/extension-installer": true
         },
         "sort-packages": true
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.x-dev"
+        }
     }
 }
