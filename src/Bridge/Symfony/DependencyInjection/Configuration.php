@@ -27,7 +27,7 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  */
 final class Configuration implements ConfigurationInterface
 {
-    private const FILENAME_DEPRECATION = 'The "%node%" option of "%path%" is deprecated and will be removed in 4.0.'
+    private const FILENAME_DEPRECATION = 'The "%node%" option of "%path%" is deprecated and will be removed in 2.0.'
         .' The exporter service streams the export into the HTTP response, which only works with the default "php://output".'
         .' A path to a file breaks the exporter service from the second request on. Remove the option.';
 
@@ -71,7 +71,7 @@ final class Configuration implements ConfigurationInterface
                                     ->info('path to the output file')
                                     ->setDeprecated(
                                         'vivace-project/exporter',
-                                        '3.x',
+                                        '1.1',
                                         self::FILENAME_DEPRECATION
                                     )
                                 ->end()
@@ -118,7 +118,7 @@ final class Configuration implements ConfigurationInterface
                                     ->info('path to the output file')
                                     ->setDeprecated(
                                         'vivace-project/exporter',
-                                        '3.x',
+                                        '1.1',
                                         self::FILENAME_DEPRECATION
                                     )
                                 ->end()
@@ -133,7 +133,7 @@ final class Configuration implements ConfigurationInterface
                                     ->info('path to the output file')
                                     ->setDeprecated(
                                         'vivace-project/exporter',
-                                        '3.x',
+                                        '1.1',
                                         self::FILENAME_DEPRECATION
                                     )
                                 ->end()
@@ -152,7 +152,7 @@ final class Configuration implements ConfigurationInterface
                                     ->info('path to the output file')
                                     ->setDeprecated(
                                         'vivace-project/exporter',
-                                        '3.x',
+                                        '1.1',
                                         self::FILENAME_DEPRECATION
                                     )
                                 ->end()
@@ -175,7 +175,7 @@ final class Configuration implements ConfigurationInterface
                                     ->info('path to the output file')
                                     ->setDeprecated(
                                         'vivace-project/exporter',
-                                        '3.x',
+                                        '1.1',
                                         self::FILENAME_DEPRECATION
                                     )
                                 ->end()
@@ -185,7 +185,7 @@ final class Configuration implements ConfigurationInterface
                                     ->info('has no effect, the XML writer always uses the column names')
                                     ->setDeprecated(
                                         'vivace-project/exporter',
-                                        '3.x',
+                                        '1.1',
                                         'The "%node%" option of "%path%" is deprecated and has no effect, the XML writer always uses the column names. Remove it.'
                                     )
                                 ->end()

@@ -21,7 +21,7 @@ namespace Vivace\Exporter\Writer;
  *
  * NEXT_MAJOR: Remove this class.
  *
- * @deprecated since vivace-project/exporter 3.x, to be removed in 4.0. Use the $eol argument of fputcsv() instead.
+ * @deprecated since vivace-project/exporter 1.1, to be removed in 2.0. Use the $eol argument of fputcsv() instead.
  */
 final class CsvWriterTerminate extends \php_user_filter
 {

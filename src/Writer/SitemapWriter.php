@@ -112,7 +112,7 @@ final class SitemapWriter implements WriterInterface
             if (null === $this->baseUrl) {
                 @trigger_error(\sprintf(
                     'Generating the sitemap index without passing a base URL to "%s::__construct()" is deprecated'
-                    .' since vivace-project/exporter 3.x and will throw an exception in version 4.0.'
+                    .' since vivace-project/exporter 1.1 and will throw an exception in version 2.0.'
                     .' Pass the public URL of the sitemap folder or disable the auto index.',
                     self::class
                 ), \E_USER_DEPRECATED);

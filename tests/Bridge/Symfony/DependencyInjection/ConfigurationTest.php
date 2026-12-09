@@ -122,7 +122,7 @@ final class ConfigurationTest extends TestCase
     #[IgnoreDeprecations]
     public function testXmlShowHeadersIsDeprecated(): void
     {
-        $this->expectUserDeprecationMessage('Since vivace-project/exporter 3.x: The "show_headers" option of "vivace_exporter.writers.xml" is deprecated and has no effect, the XML writer always uses the column names. Remove it.');
+        $this->expectUserDeprecationMessage('Since vivace-project/exporter 1.1: The "show_headers" option of "vivace_exporter.writers.xml" is deprecated and has no effect, the XML writer always uses the column names. Remove it.');
 
         $this->processConfiguration([['writers' => ['xml' => ['show_headers' => false]]]]);
     }
@@ -133,7 +133,7 @@ final class ConfigurationTest extends TestCase
     #[IgnoreDeprecations]
     public function testFilenameIsDeprecated(): void
     {
-        $this->expectUserDeprecationMessage('Since vivace-project/exporter 3.x: The "filename" option of "vivace_exporter.writers.csv" is deprecated and will be removed in 4.0. The exporter service streams the export into the HTTP response, which only works with the default "php://output". A path to a file breaks the exporter service from the second request on. Remove the option.');
+        $this->expectUserDeprecationMessage('Since vivace-project/exporter 1.1: The "filename" option of "vivace_exporter.writers.csv" is deprecated and will be removed in 2.0. The exporter service streams the export into the HTTP response, which only works with the default "php://output". A path to a file breaks the exporter service from the second request on. Remove the option.');
 
         $this->processConfiguration([['writers' => ['csv' => ['filename' => '/tmp/export.csv']]]]);
     }
