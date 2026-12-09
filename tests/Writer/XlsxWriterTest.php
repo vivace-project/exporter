@@ -103,7 +103,16 @@ final class XlsxWriterTest extends TestCase
         $writer = new XlsxWriter($this->filename);
         $writer->open();
         $writer->write(['object' => $date, 'string' => $date->format(\DateTimeInterface::RFC1123), 'text' => 'no date']);
-        $writer->close();
+
+        // PhpSpreadsheet before 4.3 writes numbers with the precision of PHP, which phpunit.xml.dist lowers to
+        // 8 digits: too few for the seconds of a date
+        $precision = ini_set('precision', '14');
+
+        try {
+            $writer->close();
+        } finally {
+            ini_set('precision', (string) $precision);
+        }
 
         $sheet = IOFactory::load($this->filename)->getActiveSheet();
 
