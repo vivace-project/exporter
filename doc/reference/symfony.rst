@@ -51,17 +51,87 @@ The Default Writers
 
 The exporter service has the writers listed in ``default_writers``. Without
 configuration, these are ``csv``, ``json``, ``xls`` and ``xml``, and ``xlsx``
-when ``phpoffice/phpspreadsheet`` is installed. To offer fewer formats, list
-them:
+when ``openspout/openspout`` or ``phpoffice/phpspreadsheet`` is installed. To
+offer other formats, list them:
 
 .. code-block:: yaml
 
     # config/packages/vivace_exporter.yaml
     vivace_exporter:
         exporter:
-            default_writers: [csv, xlsx, json]
+            default_writers: [csv, xlsx, ods, json]
 
-The list accepts these five formats; ``xlsx`` needs PhpSpreadsheet.
+The list accepts ``csv``, ``json``, ``ods``, ``xls``, ``xlsx`` and ``xml``;
+``xlsx`` needs OpenSpout or PhpSpreadsheet, ``ods`` OpenSpout or
+PhpSpreadsheet 5.10 or later. ``ods`` is never a default writer: an
+application offers it when it lists it, so an update adds no format to its
+exports.
+
+XLSX and ODS
+------------
+
+The ``xlsx`` and ``ods`` writers use one of two libraries, which their
+``engine`` option chooses:
+
+* ``openspout`` uses `OpenSpout`_ (``composer require openspout/openspout``),
+  which keeps only the current row in memory and writes the others to a
+  temporary directory;
+* ``phpspreadsheet`` uses `PhpSpreadsheet`_
+  (``composer require phpoffice/phpspreadsheet``), which keeps the whole
+  spreadsheet in memory; for ``ods``, it needs version 5.10 or later, because
+  older versions write a date to ODS as a number;
+* ``auto``, the default, uses the library that is installed. With both, it
+  uses PhpSpreadsheet for ``xlsx``, as before there was a choice, and OpenSpout
+  for ``ods``.
+
+=====================  =================  =================
+Installed              ``xlsx`` (auto)    ``ods`` (auto)
+=====================  =================  =================
+only PhpSpreadsheet    PhpSpreadsheet     PhpSpreadsheet
+only OpenSpout         OpenSpout          OpenSpout
+both                   PhpSpreadsheet     OpenSpout
+none                   not available      not available
+=====================  =================  =================
+
+With PhpSpreadsheet before 5.10, ``auto`` uses OpenSpout for ``ods``, and
+without OpenSpout, ``ods`` is not available.
+
+For large exports, choose OpenSpout. It needs a fraction of the memory of
+PhpSpreadsheet and is several times faster; :doc:`/reference/outputs` explains
+the writers:
+
+.. code-block:: yaml
+
+    # config/packages/vivace_exporter.yaml
+    vivace_exporter:
+        writers:
+            xlsx:
+                engine: openspout
+
+An engine whose library is missing is a configuration error, and so is
+``phpspreadsheet`` for ``ods`` with PhpSpreadsheet before 5.10. Both libraries
+create the same cells, so a change of the engine changes nothing in the cells
+of an export, apart from the last digits of some floats with more than 14
+significant digits (see :doc:`/reference/outputs`).
+
+OpenSpout keeps the files of an export in a directory of its own below the
+temporary directory of the system until the export is finished: about 0.5 KB
+per row for XLSX and 1.6 KB for ODS with ten columns. If that directory is
+small, or a ``tmpfs`` that keeps its files in memory, set another one with
+``temporary_directory``:
+
+.. code-block:: yaml
+
+    # config/packages/vivace_exporter.yaml
+    vivace_exporter:
+        writers:
+            xlsx:
+                engine: openspout
+                temporary_directory: '%kernel.project_dir%/var/exports'
+            ods:
+                temporary_directory: '%kernel.project_dir%/var/exports'
+
+The directory must exist and be writable. PhpSpreadsheet ignores the option.
 
 Configuring the Writers
 -----------------------
@@ -131,8 +201,16 @@ Service ID                          Class
 ``vivace.exporter.writer.csv``      ``Vivace\Exporter\Writer\CsvWriter``
 ``vivace.exporter.writer.json``     ``Vivace\Exporter\Writer\JsonWriter``
 ``vivace.exporter.writer.xls``      ``Vivace\Exporter\Writer\XlsWriter``
-``vivace.exporter.writer.xlsx``     ``Vivace\Exporter\Writer\XlsxWriter`` (only with
-                                    ``phpoffice/phpspreadsheet``)
+``vivace.exporter.writer.xlsx``     ``Vivace\Exporter\Writer\XlsxWriter`` (``phpspreadsheet``)
+                                    or ``Vivace\Exporter\Writer\OpenSpoutXlsxWriter``
+                                    (``openspout``), after the engine; missing when
+                                    neither library is installed
+``vivace.exporter.writer.ods``      ``Vivace\Exporter\Writer\OpenSpoutOdsWriter``
+                                    (``openspout``) or
+                                    ``Vivace\Exporter\Writer\PhpSpreadsheetOdsWriter``
+                                    (``phpspreadsheet``), after the engine; missing
+                                    without OpenSpout and PhpSpreadsheet 5.10 or
+                                    later
 ``vivace.exporter.writer.xml``      ``Vivace\Exporter\Writer\XmlWriter``
 ==================================  ==========================================================
 
@@ -147,7 +225,8 @@ These are the available options and their defaults:
     vivace_exporter:
         exporter:
             # the formats of the exporter service: csv, json, xls and xml,
-            # plus xlsx when phpoffice/phpspreadsheet is installed
+            # plus xlsx when openspout/openspout or phpoffice/phpspreadsheet
+            # is installed; ods only when it is listed
             default_writers: [csv, json, xls, xml, xlsx]
 
         writers:
@@ -167,10 +246,20 @@ These are the available options and their defaults:
                 filename: 'php://output'
                 show_headers: true
             xlsx:
+                # the library: auto, phpspreadsheet or openspout
+                engine: auto
                 filename: 'php://output'
                 show_headers: true
                 # filter buttons in the header line
                 show_filters: true
+                # where OpenSpout keeps the files of an export until it is
+                # finished; null for the temporary directory of the system
+                temporary_directory: null
+            ods:
+                engine: auto
+                show_headers: true
+                show_filters: true
+                temporary_directory: null
             xml:
                 filename: 'php://output'
                 # has no effect: the XML writer writes no header line
@@ -180,4 +269,6 @@ These are the available options and their defaults:
                 # the element of each row
                 child_element: data
 
+.. _`OpenSpout`: https://github.com/openspout/openspout
+.. _`PhpSpreadsheet`: https://phpspreadsheet.readthedocs.io/
 .. _`vivace-project/admin-bundle`: https://github.com/vivace-project/admin-bundle

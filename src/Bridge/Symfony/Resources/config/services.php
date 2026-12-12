@@ -16,13 +16,11 @@ declare(strict_types=1);
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Vivace\Exporter\Exporter;
 use Vivace\Exporter\ExporterInterface;
 use Vivace\Exporter\Writer\CsvWriter;
 use Vivace\Exporter\Writer\JsonWriter;
 use Vivace\Exporter\Writer\XlsWriter;
-use Vivace\Exporter\Writer\XlsxWriter;
 use Vivace\Exporter\Writer\XmlWriter;
 
 return static function (ContainerConfigurator $containerConfigurator): void {
@@ -49,14 +47,8 @@ return static function (ContainerConfigurator $containerConfigurator): void {
             param('vivace.exporter.writer.xls.show_headers'),
         ]);
 
-    if (class_exists(Spreadsheet::class)) {
-        $services->set('vivace.exporter.writer.xlsx', XlsxWriter::class)
-            ->args([
-                param('vivace.exporter.writer.xlsx.filename'),
-                param('vivace.exporter.writer.xlsx.show_headers'),
-                param('vivace.exporter.writer.xlsx.show_filters'),
-            ]);
-    }
+    // vivace.exporter.writer.xlsx and vivace.exporter.writer.ods: VivaceExporterExtension, with the class of their
+    // engine
 
     $services->set('vivace.exporter.writer.xml', XmlWriter::class)
         ->args([

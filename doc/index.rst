@@ -20,7 +20,8 @@ Table of Contents
 * :doc:`Outputs </reference/outputs>` (CSV, JSON, XML, XLS, XLSX, ODS, Excel
   XML, sitemap, GSA feed, custom writers)
 * :doc:`Symfony Integration </reference/symfony>` (exporter service, streamed
-  responses, writer configuration, custom writers, admin exports)
+  responses, the libraries of XLSX and ODS, writer configuration, custom
+  writers, admin exports)
 
 Technical Requirements
 ----------------------

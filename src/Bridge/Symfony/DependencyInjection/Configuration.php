@@ -16,7 +16,7 @@ declare(strict_types=1);
 
 namespace Vivace\Exporter\Bridge\Symfony\DependencyInjection;
 
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 
@@ -27,15 +27,33 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  */
 final class Configuration implements ConfigurationInterface
 {
+    /**
+     * The formats of the writers of the bundle, the values of "default_writers".
+     *
+     * @internal
+     */
+    public const WRITER_FORMATS = ['csv', 'json', 'ods', 'xls', 'xlsx', 'xml'];
+
     private const FILENAME_DEPRECATION = 'The "%node%" option of "%path%" is deprecated and will be removed in 2.0.'
         .' The exporter service streams the export into the HTTP response, which only works with the default "php://output".'
         .' A path to a file breaks the exporter service from the second request on. Remove the option.';
+
+    private SpreadsheetEngines $engines;
+
+    /**
+     * @param SpreadsheetEngines|null $engines the installed libraries for XLSX and ODS, detected by default
+     */
+    public function __construct(?SpreadsheetEngines $engines = null)
+    {
+        $this->engines = $engines ?? SpreadsheetEngines::installed();
+    }
 
     /**
      * @return TreeBuilder<'array'>
      */
     public function getConfigTreeBuilder(): TreeBuilder
     {
+        $engines = $this->engines;
         $treeBuilder = new TreeBuilder('vivace_exporter');
 
         $treeBuilder
@@ -50,11 +68,15 @@ final class Configuration implements ConfigurationInterface
                             // a list in an environment specific file replaces the general list
                             ->performNoDeepMerging()
                             ->prototype('enum')
-                                ->values(['csv', 'json', 'xls', 'xlsx', 'xml'])
+                                ->values(self::WRITER_FORMATS)
                             ->end()
                             ->validate()
-                                ->ifTrue(static fn (array $writers): bool => \in_array('xlsx', $writers, true) && !class_exists(Spreadsheet::class))
-                                ->thenInvalid('The "xlsx" writer needs the "phpoffice/phpspreadsheet" package, install it or remove "xlsx" from the default writers %s.')
+                                ->ifTrue(static fn (array $writers): bool => \in_array('xlsx', $writers, true) && !$engines->isAvailable('xlsx', SpreadsheetEngines::AUTO))
+                                ->thenInvalid('The "xlsx" writer needs "phpoffice/phpspreadsheet" or "openspout/openspout" with the "zip" extension of PHP, install one of them or remove "xlsx" from the default writers %s.')
+                            ->end()
+                            ->validate()
+                                ->ifTrue(static fn (array $writers): bool => \in_array('ods', $writers, true) && !$engines->isAvailable('ods', SpreadsheetEngines::AUTO))
+                                ->thenInvalid('The "ods" writer needs "openspout/openspout" with the "zip" extension of PHP or "phpoffice/phpspreadsheet" 5.10 or later, install one of them or remove "ods" from the default writers %s.')
                             ->end()
                         ->end()
                     ->end()
@@ -146,6 +168,7 @@ final class Configuration implements ConfigurationInterface
                         ->arrayNode('xlsx')
                             ->addDefaultsIfNotSet()
                             ->children()
+                                ->append($this->createEngineNode('xlsx'))
                                 // NEXT_MAJOR: Remove the "filename" option.
                                 ->scalarNode('filename')
                                     ->defaultValue('php://output')
@@ -164,6 +187,22 @@ final class Configuration implements ConfigurationInterface
                                     ->defaultValue(true)
                                     ->info('add filters in the first line')
                                 ->end()
+                                ->append($this->createTemporaryDirectoryNode())
+                            ->end()
+                        ->end()
+                        ->arrayNode('ods')
+                            ->addDefaultsIfNotSet()
+                            ->children()
+                                ->append($this->createEngineNode('ods'))
+                                ->booleanNode('show_headers')
+                                    ->defaultValue(true)
+                                    ->info('add column names as the first line')
+                                ->end()
+                                ->booleanNode('show_filters')
+                                    ->defaultValue(true)
+                                    ->info('add filters in the first line')
+                                ->end()
+                                ->append($this->createTemporaryDirectoryNode())
                             ->end()
                         ->end()
                         ->arrayNode('xml')
@@ -207,16 +246,53 @@ final class Configuration implements ConfigurationInterface
     }
 
     /**
+     * The formats of the exporter service without configuration: ods only on request, so that an application gets no
+     * new format in its exports when it updates.
+     *
      * @return string[]
      */
     private function getDefaultWriters(): array
     {
         $fields = ['csv', 'json', 'xls', 'xml'];
 
-        if (class_exists(Spreadsheet::class)) {
+        if ($this->engines->isAvailable('xlsx', SpreadsheetEngines::AUTO)) {
             $fields[] = 'xlsx';
         }
 
         return $fields;
+    }
+
+    private function createEngineNode(string $format): NodeDefinition
+    {
+        $engines = $this->engines;
+        $node = (new TreeBuilder('engine', 'enum'))->getRootNode();
+        $node
+            ->values(SpreadsheetEngines::ENGINES)
+            ->defaultValue(SpreadsheetEngines::AUTO)
+            ->info(\sprintf('the library that writes %s: auto, phpspreadsheet or openspout', strtoupper($format)))
+            ->validate()
+                ->ifTrue(static fn (string $engine): bool => SpreadsheetEngines::PHPSPREADSHEET === $engine && !$engines->isAvailable($format, $engine))
+                ->thenInvalid(\sprintf('The "phpspreadsheet" engine of the "%s" writer needs the "phpoffice/phpspreadsheet" package%s.', $format, 'ods' === $format ? ' in version 5.10 or later' : ''))
+            ->end()
+            ->validate()
+                ->ifTrue(static fn (string $engine): bool => SpreadsheetEngines::OPENSPOUT === $engine && !$engines->isAvailable($format, $engine))
+                ->thenInvalid(\sprintf('The "openspout" engine of the "%s" writer needs the "openspout/openspout" package and the "zip" extension of PHP.', $format))
+            ->end();
+
+        return $node;
+    }
+
+    private function createTemporaryDirectoryNode(): NodeDefinition
+    {
+        $node = (new TreeBuilder('temporary_directory', 'scalar'))->getRootNode();
+        $node
+            ->defaultNull()
+            ->info('where the OpenSpout writer keeps the files of an export until it is finished, null for the temporary directory of the system')
+            ->validate()
+                ->ifTrue(static fn (mixed $directory): bool => null !== $directory && (!\is_string($directory) || '' === $directory))
+                ->thenInvalid('The temporary directory must be a path or null, %s given.')
+            ->end();
+
+        return $node;
     }
 }
