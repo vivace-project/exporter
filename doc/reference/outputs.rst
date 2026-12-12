@@ -13,25 +13,27 @@ HTTP response.
 
 All writers are in the ``Vivace\Exporter\Writer`` namespace:
 
-====================  ==========  ===================================================================
-Writer                Format      MIME type
-====================  ==========  ===================================================================
-``CsvWriter``         ``csv``     ``text/csv``
-``JsonWriter``        ``json``    ``application/json``
-``XmlWriter``         ``xml``     ``text/xml``
-``XlsWriter``         ``xls``     ``application/vnd.ms-excel``
-``XlsxWriter``        ``xlsx``    ``application/vnd.openxmlformats-officedocument.spreadsheetml.sheet``
-``XmlExcelWriter``    (untyped)
-``SitemapWriter``     (untyped)
-``GsaFeedWriter``     (untyped)
-``InMemoryWriter``    (untyped)
-====================  ==========  ===================================================================
+=========================  ==========  ===================================================================
+Writer                     Format      MIME type
+=========================  ==========  ===================================================================
+``CsvWriter``              ``csv``     ``text/csv``
+``JsonWriter``             ``json``    ``application/json``
+``XmlWriter``              ``xml``     ``text/xml``
+``XlsWriter``              ``xls``     ``application/vnd.ms-excel``
+``XlsxWriter``             ``xlsx``    ``application/vnd.openxmlformats-officedocument.spreadsheetml.sheet``
+``OpenSpoutXlsxWriter``    ``xlsx``    ``application/vnd.openxmlformats-officedocument.spreadsheetml.sheet``
+``OpenSpoutOdsWriter``     ``ods``     ``application/vnd.oasis.opendocument.spreadsheet``
+``XmlExcelWriter``         (untyped)
+``SitemapWriter``          (untyped)
+``GsaFeedWriter``          (untyped)
+``InMemoryWriter``         (untyped)
+=========================  ==========  ===================================================================
 
 ``FormattedBoolWriter`` is not a format of its own but changes the values for
 another writer (see `Yes and No Instead of Booleans`_).
 
-The header line of the tabular formats (CSV, XLS, XLSX, Excel XML) consists of
-the keys of the first row.
+The header line of the tabular formats (CSV, XLS, XLSX, ODS, Excel XML)
+consists of the keys of the first row.
 
 CSV
 ---
@@ -116,25 +118,116 @@ spreadsheet. It needs no further package::
 XLSX
 ----
 
-``XlsxWriter`` writes a real Excel workbook with `PhpSpreadsheet`_, which you
-install with ``composer require phpoffice/phpspreadsheet``::
+Two writers write a real Excel workbook, each with another library:
+
+* ``XlsxWriter`` uses `PhpSpreadsheet`_, which you install with
+  ``composer require phpoffice/phpspreadsheet``. It keeps the whole workbook
+  in memory until ``close()`` saves it, about 0.7 KB per cell;
+* ``OpenSpoutXlsxWriter`` uses `OpenSpout`_, which you install with
+  ``composer require openspout/openspout``. It keeps only the current row in
+  memory and writes the others to a temporary file, so it exports any number
+  of rows with little memory, and several times faster (see
+  `Large Exports with OpenSpout`_).
+
+Their first three arguments are the same, so changing the library means
+changing the class name::
 
     // src/Export/CustomerExport.php
+    use Vivace\Exporter\Writer\OpenSpoutXlsxWriter;
     use Vivace\Exporter\Writer\XlsxWriter;
 
     $writer = new XlsxWriter('customers.xlsx', showHeaders: true, showFilters: true);
 
+    $writer = new OpenSpoutXlsxWriter('customers.xlsx', showHeaders: true, showFilters: true);
+
 With ``showHeaders`` and ``showFilters`` (both default ``true``), the header
-line gets filter buttons. Integers, floats and booleans get cells of their
-type, ``null`` an empty cell. A string in the format ``D, d M Y H:i:s O``
-(``Fri, 04 Dec 2026 09:20:00 +0000``, the date format ``'r'`` that the Doctrine
-ORM source uses by default) becomes a date cell. All other strings are text,
+line gets filter buttons. Both writers name the sheet ``Worksheet``. Integers,
+floats and booleans get cells of their type, ``null`` an empty cell. A string
+in the format ``D, d M Y H:i:s O`` (``Fri, 04 Dec 2026 09:20:00 +0000``, the
+date format ``'r'`` that the Doctrine ORM source uses by default) becomes a
+date cell with the format ``dd/mm/yyyy hh:mm:ss``. All other strings are text,
 also numbers in strings such as the decimal values of Doctrine.
+`Spreadsheet Cells`_ lists the details of the OpenSpout writers.
 
-.. note::
+ODS
+---
 
-    PhpSpreadsheet keeps the whole workbook in memory until ``close()`` saves
-    it. For very large exports, prefer CSV.
+``OpenSpoutOdsWriter`` writes an OpenDocument spreadsheet, the format of
+LibreOffice, with OpenSpout. It has the same arguments and cells as
+``OpenSpoutXlsxWriter``::
+
+    // src/Export/CustomerExport.php
+    use Vivace\Exporter\Writer\OpenSpoutOdsWriter;
+
+    $writer = new OpenSpoutOdsWriter('customers.ods', showHeaders: true, showFilters: true);
+
+Spreadsheet Cells
+-----------------
+
+``OpenSpoutXlsxWriter`` and ``OpenSpoutOdsWriter`` create these cells:
+
+===========================================  =============================================
+Value                                        Cell
+===========================================  =============================================
+``null``, ``''``                             empty
+``true``, ``false``                          boolean
+integer, float                               number
+``NAN``, ``INF``, ``-INF``                   the text ``NAN``, ``INF`` or ``-INF``
+``\DateTimeInterface``                       date
+string in the format ``D, d M Y H:i:s O``    date
+any other string, ``\Stringable``            text
+array, any other object                      ``InvalidDataFormatException``
+===========================================  =============================================
+
+A text is never a formula and never a number: ``=1+2`` stays the text
+``=1+2``, and so does a decimal of Doctrine such as ``249.00``. Spreadsheet
+applications cannot store ``NAN`` and infinity as numbers, so these values
+become the texts PHP writes for them. A cell holds at most 32,767 characters;
+the writers cut longer texts.
+
+A float gets as many significant digits as the ``precision`` setting of PHP
+allows, 14 by default, so ``1/3`` becomes ``0.33333333333333``. PhpSpreadsheet
+keeps more digits of some floats: ``1234567.123456789`` stays as it is, where
+OpenSpout writes ``1234567.1234568``. With ``ini_set('precision', '-1')``
+before the export, PHP writes every float in the shortest form that reads back
+as the same number.
+
+A date keeps its time: ``10:30`` in the time zone of the value is ``10:30`` in
+the cell, in winter and in summer and in any time zone. In XLSX, date cells
+have the format ``dd/mm/yyyy hh:mm:ss``. The ODS files of OpenSpout have no
+date format, so LibreOffice and other applications show a date cell in their
+default format for a date and a time.
+
+Large Exports with OpenSpout
+----------------------------
+
+The OpenSpout writers write the rows to files in a temporary directory, which
+``close()`` zips and copies to the target. Each export gets a directory of its
+own with a random name and the permissions ``0700``. ``close()`` removes it,
+and so do the next ``open()`` and the destruction of the writer after an
+error; a directory that is left over at the end of the PHP process is removed
+then.
+
+By default, the directory is in the temporary directory of the system
+(``sys_get_temp_dir()``). With ten columns of mixed values, an export needs
+about 0.5 KB per row for XLSX and 1.6 KB for ODS there until ``close()``, plus
+the zip file: 500,000 rows take about 260 MB or 800 MB. If the temporary
+directory of the system is small, or a ``tmpfs`` that keeps its files in
+memory, pass another directory::
+
+    // src/Export/OrderExport.php
+    use Vivace\Exporter\Writer\OpenSpoutXlsxWriter;
+
+    $writer = new OpenSpoutXlsxWriter('orders.xlsx', temporaryDirectory: '/var/tmp/exports');
+
+The zip file is complete only at the end, so the target gets the file in
+``close()``, all at once. If the target takes only a part of it, for example
+because the disk is full, ``close()`` throws a
+``Vivace\Exporter\Exception\RuntimeException`` instead of leaving a file that
+looks complete.
+
+OpenSpout needs the ``zip`` extension of PHP; the constructor of the writers
+throws a ``\LogicException`` without it or without the package.
 
 Excel XML
 ---------
@@ -301,3 +394,4 @@ The format is a short name without spaces, such as the file extension. To add
 the writer to the exporter service, see :doc:`/reference/symfony`.
 
 .. _`PhpSpreadsheet`: https://phpspreadsheet.readthedocs.io/
+.. _`OpenSpout`: https://github.com/openspout/openspout

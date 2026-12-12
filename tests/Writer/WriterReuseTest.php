@@ -22,6 +22,8 @@ use PHPUnit\Framework\TestCase;
 use Vivace\Exporter\Writer\CsvWriter;
 use Vivace\Exporter\Writer\GsaFeedWriter;
 use Vivace\Exporter\Writer\JsonWriter;
+use Vivace\Exporter\Writer\OpenSpoutOdsWriter;
+use Vivace\Exporter\Writer\OpenSpoutXlsxWriter;
 use Vivace\Exporter\Writer\SitemapWriter;
 use Vivace\Exporter\Writer\WriterInterface;
 use Vivace\Exporter\Writer\XlsWriter;
@@ -106,10 +108,16 @@ final class WriterReuseTest extends TestCase
         yield ['gsa feed'];
     }
 
-    public function testXlsxWriterProducesTheSameCellsWhenItIsReused(): void
+    /**
+     * The files of the spreadsheet writers contain the time they were written, so the cells are compared.
+     *
+     * @param \Closure(string): WriterInterface $createWriter
+     */
+    #[DataProvider('provideSpreadsheetWriterProducesTheSameCellsWhenItIsReusedCases')]
+    public function testSpreadsheetWriterProducesTheSameCellsWhenItIsReused(\Closure $createWriter, string $extension): void
     {
-        $file = $this->folder.'/export.xlsx';
-        $writer = new XlsxWriter($file);
+        $file = $this->folder.'/export.'.$extension;
+        $writer = $createWriter($file);
         $rows = [
             ['id' => 1, 'name' => 'foo'],
             ['id' => 2, 'name' => 'bar'],
@@ -123,6 +131,16 @@ final class WriterReuseTest extends TestCase
 
         static::assertSame([['id', 'name'], [1, 'foo'], [2, 'bar']], $first);
         static::assertSame($first, $second);
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(string): WriterInterface, string}>
+     */
+    public static function provideSpreadsheetWriterProducesTheSameCellsWhenItIsReusedCases(): iterable
+    {
+        yield 'xlsx' => [static fn (string $file): WriterInterface => new XlsxWriter($file), 'xlsx'];
+        yield 'xlsx openspout' => [static fn (string $file): WriterInterface => new OpenSpoutXlsxWriter($file), 'xlsx'];
+        yield 'ods openspout' => [static fn (string $file): WriterInterface => new OpenSpoutOdsWriter($file), 'ods'];
     }
 
     /**

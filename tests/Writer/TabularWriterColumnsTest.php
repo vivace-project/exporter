@@ -21,6 +21,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Vivace\Exporter\Exception\InvalidDataFormatException;
 use Vivace\Exporter\Writer\CsvWriter;
+use Vivace\Exporter\Writer\OpenSpoutOdsWriter;
+use Vivace\Exporter\Writer\OpenSpoutXlsxWriter;
 use Vivace\Exporter\Writer\WriterInterface;
 use Vivace\Exporter\Writer\XlsWriter;
 use Vivace\Exporter\Writer\XlsxWriter;
@@ -73,6 +75,26 @@ final class TabularWriterColumnsTest extends TestCase
         );
     }
 
+    public function testOpenSpoutXlsxWriter(): void
+    {
+        $this->export(new OpenSpoutXlsxWriter($this->filename, true, false));
+
+        static::assertSame(
+            [['name', 'email'], ['alice', 'a@x'], ['bob', 'b@x'], ['carol', null]],
+            IOFactory::createReader('Xlsx')->load($this->filename)->getActiveSheet()->toArray(null, true, false)
+        );
+    }
+
+    public function testOpenSpoutOdsWriter(): void
+    {
+        $this->export(new OpenSpoutOdsWriter($this->filename, true, false));
+
+        static::assertSame(
+            [['name', 'email'], ['alice', 'a@x'], ['bob', 'b@x'], ['carol', null]],
+            IOFactory::createReader('Ods')->load($this->filename)->getActiveSheet()->toArray(null, true, false)
+        );
+    }
+
     public function testXmlExcelWriter(): void
     {
         $content = $this->export(new XmlExcelWriter($this->filename));
@@ -120,6 +142,8 @@ final class TabularWriterColumnsTest extends TestCase
         yield [static fn (string $filename): WriterInterface => new CsvWriter($filename), 'Csv'];
         yield [static fn (string $filename): WriterInterface => new XlsWriter($filename), 'Html'];
         yield [static fn (string $filename): WriterInterface => new XlsxWriter($filename), 'Xlsx'];
+        yield [static fn (string $filename): WriterInterface => new OpenSpoutXlsxWriter($filename), 'Xlsx'];
+        yield [static fn (string $filename): WriterInterface => new OpenSpoutOdsWriter($filename), 'Ods'];
         yield [static fn (string $filename): WriterInterface => new XmlExcelWriter($filename), 'Xml'];
     }
 

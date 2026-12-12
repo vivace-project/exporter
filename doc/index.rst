@@ -17,8 +17,8 @@ Table of Contents
   first export)
 * :doc:`Sources </reference/sources>` (arrays and iterators, CSV and XML files,
   Doctrine ORM and DBAL, PDO, sitemap URLs, chained sources, custom sources)
-* :doc:`Outputs </reference/outputs>` (CSV, JSON, XML, XLS, XLSX, Excel XML,
-  sitemap, GSA feed, custom writers)
+* :doc:`Outputs </reference/outputs>` (CSV, JSON, XML, XLS, XLSX, ODS, Excel
+  XML, sitemap, GSA feed, custom writers)
 * :doc:`Symfony Integration </reference/symfony>` (exporter service, streamed
   responses, writer configuration, custom writers, admin exports)
 
@@ -33,7 +33,8 @@ Vivace Exporter requires the following:
 Some sources and writers need packages that the library does not install
 itself:
 
-* ``phpoffice/phpspreadsheet`` for the XLSX writer;
+* ``phpoffice/phpspreadsheet`` or ``openspout/openspout`` (4.28 or 5) for the
+  XLSX writers, ``openspout/openspout`` for the ODS writer;
 * ``doctrine/orm`` and ``symfony/property-access`` for the Doctrine ORM source;
 * ``doctrine/dbal`` for the Doctrine DBAL source;
 * ``symfony/routing`` for the source of sitemap URLs;
@@ -51,7 +52,14 @@ Run the following command to install the library:
 
     $ composer require vivace-project/exporter
 
-To export to XLSX, install PhpSpreadsheet as well:
+To export to XLSX or ODS, install OpenSpout as well. It needs little memory
+for any number of rows:
+
+.. code-block:: terminal
+
+    $ composer require openspout/openspout
+
+PhpSpreadsheet writes XLSX too, with the whole spreadsheet in memory:
 
 .. code-block:: terminal
 

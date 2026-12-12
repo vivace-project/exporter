@@ -5,7 +5,7 @@
 > [vivace-project/core](https://github.com/vivace-project/core). Please open issues
 > and pull requests there.
 
-Lightweight library to export data as CSV, JSON, XML, XLS, XLSX or sitemap, with Symfony integration.
+Lightweight library to export data as CSV, JSON, XML, XLS, XLSX, ODS or sitemap, with Symfony integration.
 
 `vivace-project/exporter` is part of [Vivace](https://vivace-project.org/), a lean, independent open-source ecosystem for Symfony, built from selected Sonata components and maintained for the long term. It is developed in the monorepo [vivace-project/core](https://github.com/vivace-project/core), in the directory `packages/exporter`.
 
