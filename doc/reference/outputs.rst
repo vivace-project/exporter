@@ -13,21 +13,22 @@ HTTP response.
 
 All writers are in the ``Vivace\Exporter\Writer`` namespace:
 
-=========================  ==========  ===================================================================
-Writer                     Format      MIME type
-=========================  ==========  ===================================================================
-``CsvWriter``              ``csv``     ``text/csv``
-``JsonWriter``             ``json``    ``application/json``
-``XmlWriter``              ``xml``     ``text/xml``
-``XlsWriter``              ``xls``     ``application/vnd.ms-excel``
-``XlsxWriter``             ``xlsx``    ``application/vnd.openxmlformats-officedocument.spreadsheetml.sheet``
-``OpenSpoutXlsxWriter``    ``xlsx``    ``application/vnd.openxmlformats-officedocument.spreadsheetml.sheet``
-``OpenSpoutOdsWriter``     ``ods``     ``application/vnd.oasis.opendocument.spreadsheet``
-``XmlExcelWriter``         (untyped)
-``SitemapWriter``          (untyped)
-``GsaFeedWriter``          (untyped)
-``InMemoryWriter``         (untyped)
-=========================  ==========  ===================================================================
+=============================  ==========  ===================================================================
+Writer                         Format      MIME type
+=============================  ==========  ===================================================================
+``CsvWriter``                  ``csv``     ``text/csv``
+``JsonWriter``                 ``json``    ``application/json``
+``XmlWriter``                  ``xml``     ``text/xml``
+``XlsWriter``                  ``xls``     ``application/vnd.ms-excel``
+``XlsxWriter``                 ``xlsx``    ``application/vnd.openxmlformats-officedocument.spreadsheetml.sheet``
+``OpenSpoutXlsxWriter``        ``xlsx``    ``application/vnd.openxmlformats-officedocument.spreadsheetml.sheet``
+``OpenSpoutOdsWriter``         ``ods``     ``application/vnd.oasis.opendocument.spreadsheet``
+``PhpSpreadsheetOdsWriter``    ``ods``     ``application/vnd.oasis.opendocument.spreadsheet``
+``XmlExcelWriter``             (untyped)
+``SitemapWriter``              (untyped)
+``GsaFeedWriter``              (untyped)
+``InMemoryWriter``             (untyped)
+=============================  ==========  ===================================================================
 
 ``FormattedBoolWriter`` is not a format of its own but changes the values for
 another writer (see `Yes and No Instead of Booleans`_).
@@ -141,30 +142,35 @@ changing the class name::
     $writer = new OpenSpoutXlsxWriter('customers.xlsx', showHeaders: true, showFilters: true);
 
 With ``showHeaders`` and ``showFilters`` (both default ``true``), the header
-line gets filter buttons. Both writers name the sheet ``Worksheet``. Integers,
-floats and booleans get cells of their type, ``null`` an empty cell. A string
-in the format ``D, d M Y H:i:s O`` (``Fri, 04 Dec 2026 09:20:00 +0000``, the
-date format ``'r'`` that the Doctrine ORM source uses by default) becomes a
-date cell with the format ``dd/mm/yyyy hh:mm:ss``. All other strings are text,
-also numbers in strings such as the decimal values of Doctrine.
-`Spreadsheet Cells`_ lists the details of the OpenSpout writers.
+line gets filter buttons. Both writers name the sheet ``Worksheet`` and create
+the same cells (see `Spreadsheet Cells`_).
 
 ODS
 ---
 
-``OpenSpoutOdsWriter`` writes an OpenDocument spreadsheet, the format of
-LibreOffice, with OpenSpout. It has the same arguments and cells as
-``OpenSpoutXlsxWriter``::
+Two writers write an OpenDocument spreadsheet, the format of LibreOffice:
+
+* ``OpenSpoutOdsWriter`` uses OpenSpout, with little memory for any number of
+  rows;
+* ``PhpSpreadsheetOdsWriter`` uses PhpSpreadsheet and keeps the whole
+  spreadsheet in memory. It needs PhpSpreadsheet 5.10 or later, because older
+  versions write a date to ODS as a number; with an older version, its
+  constructor throws a ``\LogicException``.
+
+They take the same arguments as the XLSX writers::
 
     // src/Export/CustomerExport.php
     use Vivace\Exporter\Writer\OpenSpoutOdsWriter;
+    use Vivace\Exporter\Writer\PhpSpreadsheetOdsWriter;
 
     $writer = new OpenSpoutOdsWriter('customers.ods', showHeaders: true, showFilters: true);
+
+    $writer = new PhpSpreadsheetOdsWriter('customers.ods', showHeaders: true, showFilters: true);
 
 Spreadsheet Cells
 -----------------
 
-``OpenSpoutXlsxWriter`` and ``OpenSpoutOdsWriter`` create these cells:
+All XLSX and ODS writers create the same cells, whatever library they use:
 
 ===========================================  =============================================
 Value                                        Cell
@@ -192,11 +198,21 @@ OpenSpout writes ``1234567.1234568``. With ``ini_set('precision', '-1')``
 before the export, PHP writes every float in the shortest form that reads back
 as the same number.
 
-A date keeps its time: ``10:30`` in the time zone of the value is ``10:30`` in
-the cell, in winter and in summer and in any time zone. In XLSX, date cells
-have the format ``dd/mm/yyyy hh:mm:ss``. The ODS files of OpenSpout have no
+The format ``D, d M Y H:i:s O`` of a date in a string, such as
+``Fri, 04 Dec 2026 09:20:00 +0000``, is the format ``'r'`` that the Doctrine
+ORM source uses by default. A date keeps its time: ``10:30`` in the time zone
+of the value is ``10:30`` in the cell, in winter and in summer and in any time
+zone. In XLSX, date cells have the format ``dd/mm/yyyy hh:mm:ss``. In ODS,
+``PhpSpreadsheetOdsWriter`` gives them a format of PhpSpreadsheet with the
+date, the hours and the minutes. The files of ``OpenSpoutOdsWriter`` have no
 date format, so LibreOffice and other applications show a date cell in their
 default format for a date and a time.
+
+Dates before 1900 are a limit: Excel knows no earlier dates, and neither does
+PhpSpreadsheet, which follows Excel (see `Excel Anomalies`_). Excel shows such
+a date in an XLSX file as ``#####``, and ``PhpSpreadsheetOdsWriter`` writes a
+wrong date, for example 1920 instead of 1850. ``OpenSpoutOdsWriter`` writes
+them correctly; use it for data with such dates.
 
 Large Exports with OpenSpout
 ----------------------------
@@ -395,3 +411,4 @@ the writer to the exporter service, see :doc:`/reference/symfony`.
 
 .. _`PhpSpreadsheet`: https://phpspreadsheet.readthedocs.io/
 .. _`OpenSpout`: https://github.com/openspout/openspout
+.. _`Excel Anomalies`: https://phpspreadsheet.readthedocs.io/en/latest/topics/Excel%20Anomalies/

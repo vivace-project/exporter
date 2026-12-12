@@ -33,8 +33,8 @@ Vivace Exporter requires the following:
 Some sources and writers need packages that the library does not install
 itself:
 
-* ``phpoffice/phpspreadsheet`` or ``openspout/openspout`` (4.28 or 5) for the
-  XLSX writers, ``openspout/openspout`` for the ODS writer;
+* ``openspout/openspout`` (4.28 or 5) or ``phpoffice/phpspreadsheet`` for the
+  XLSX and ODS writers, for ODS PhpSpreadsheet 5.10 or later;
 * ``doctrine/orm`` and ``symfony/property-access`` for the Doctrine ORM source;
 * ``doctrine/dbal`` for the Doctrine DBAL source;
 * ``symfony/routing`` for the source of sitemap URLs;
@@ -59,7 +59,8 @@ for any number of rows:
 
     $ composer require openspout/openspout
 
-PhpSpreadsheet writes XLSX too, with the whole spreadsheet in memory:
+PhpSpreadsheet writes XLSX too, and ODS from version 5.10 on, with the whole
+spreadsheet in memory:
 
 .. code-block:: terminal
 

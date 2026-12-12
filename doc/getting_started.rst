@@ -65,9 +65,10 @@ OpenSpout keep only the current row in memory and write the others to a
 temporary file, which ``close()`` copies to the target. Two parts keep more in
 memory:
 
-* ``XlsxWriter`` builds the whole spreadsheet in memory with PhpSpreadsheet
-  and saves it when the export is finished; for large exports, use
-  ``OpenSpoutXlsxWriter`` (see :doc:`/reference/outputs`);
+* ``XlsxWriter`` and ``PhpSpreadsheetOdsWriter`` build the whole spreadsheet
+  in memory with PhpSpreadsheet and save it when the export is finished; for
+  large exports, use ``OpenSpoutXlsxWriter`` or ``OpenSpoutOdsWriter`` (see
+  :doc:`/reference/outputs`);
 * the Doctrine ORM source keeps the objects it has read in the entity manager
   until it clears it, every 100 rows by default (see :doc:`/reference/sources`).
 

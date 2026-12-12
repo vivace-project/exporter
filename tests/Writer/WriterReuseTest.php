@@ -24,6 +24,7 @@ use Vivace\Exporter\Writer\GsaFeedWriter;
 use Vivace\Exporter\Writer\JsonWriter;
 use Vivace\Exporter\Writer\OpenSpoutOdsWriter;
 use Vivace\Exporter\Writer\OpenSpoutXlsxWriter;
+use Vivace\Exporter\Writer\PhpSpreadsheetOdsWriter;
 use Vivace\Exporter\Writer\SitemapWriter;
 use Vivace\Exporter\Writer\WriterInterface;
 use Vivace\Exporter\Writer\XlsWriter;
@@ -141,6 +142,10 @@ final class WriterReuseTest extends TestCase
         yield 'xlsx' => [static fn (string $file): WriterInterface => new XlsxWriter($file), 'xlsx'];
         yield 'xlsx openspout' => [static fn (string $file): WriterInterface => new OpenSpoutXlsxWriter($file), 'xlsx'];
         yield 'ods openspout' => [static fn (string $file): WriterInterface => new OpenSpoutOdsWriter($file), 'ods'];
+
+        if (PhpSpreadsheetOdsWriter::isPhpSpreadsheetSupported()) {
+            yield 'ods phpspreadsheet' => [static fn (string $file): WriterInterface => new PhpSpreadsheetOdsWriter($file), 'ods'];
+        }
     }
 
     /**

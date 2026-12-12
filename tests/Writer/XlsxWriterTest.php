@@ -16,42 +16,26 @@ declare(strict_types=1);
 
 namespace Vivace\Exporter\Tests\Writer;
 
-use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
-use PhpOffice\PhpSpreadsheet\Shared\Date;
-use PHPUnit\Framework\TestCase;
 use Vivace\Exporter\Writer\XlsxWriter;
 
-final class XlsxWriterTest extends TestCase
+final class XlsxWriterTest extends SpreadsheetWriterTestCase
 {
-    private string $filename;
-
     private string $filenameCsv;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->filename = 'foobar.xlsx';
-        $this->filenameCsv = 'foobar.csv';
-
-        if (is_file($this->filename)) {
-            unlink($this->filename);
-        }
-
-        if (is_file($this->filenameCsv)) {
-            unlink($this->filenameCsv);
-        }
+        $this->filenameCsv = $this->filename.'.csv';
     }
 
     protected function tearDown(): void
     {
-        if (is_file($this->filename)) {
-            unlink($this->filename);
-        }
-
         if (is_file($this->filenameCsv)) {
             unlink($this->filenameCsv);
         }
+
+        parent::tearDown();
     }
 
     public function testValidDataFormat(): void
@@ -96,32 +80,27 @@ final class XlsxWriterTest extends TestCase
         static::assertSame($expected, file_get_contents($this->filenameCsv));
     }
 
-    public function testDates(): void
+    protected function format(): string
     {
-        $date = new \DateTimeImmutable('2024-05-01 10:30:00');
+        return 'xlsx';
+    }
 
-        $writer = new XlsxWriter($this->filename);
-        $writer->open();
-        $writer->write(['object' => $date, 'string' => $date->format(\DateTimeInterface::RFC1123), 'text' => 'no date']);
+    protected function createWriter(string $filename, bool $showHeaders = true, bool $showFilters = true): XlsxWriter
+    {
+        return new XlsxWriter($filename, $showHeaders, $showFilters);
+    }
 
-        // PhpSpreadsheet before 4.3 writes numbers with the precision of PHP, which phpunit.xml.dist lowers to
-        // 8 digits: too few for the seconds of a date
-        $precision = ini_set('precision', '14');
+    protected function dateFormat(): string
+    {
+        return 'dd/mm/yyyy hh:mm:ss';
+    }
 
-        try {
-            $writer->close();
-        } finally {
-            ini_set('precision', (string) $precision);
-        }
-
-        $sheet = IOFactory::load($this->filename)->getActiveSheet();
-
-        foreach (['A2', 'B2'] as $cell) {
-            static::assertSame(DataType::TYPE_NUMERIC, $sheet->getCell($cell)->getDataType());
-            static::assertSame('dd/mm/yyyy hh:mm:ss', $sheet->getStyle($cell)->getNumberFormat()->getFormatCode());
-            static::assertSame('2024-05-01 10:30:00', Date::excelToDateTimeObject((float) $sheet->getCell($cell)->getValue())->format('Y-m-d H:i:s'));
-        }
-
-        static::assertSame(DataType::TYPE_STRING, $sheet->getCell('C2')->getDataType());
+    protected function assertDatesInXml(string $xml): void
+    {
+        // numbers with a style, the Excel date of the time of the value; PhpSpreadsheet 4.3 and later writes all
+        // digits of a float
+        static::assertMatchesRegularExpression('{<c r="A2" s="[1-9]\d*"><v>46368\.4375</v></c>}', $xml);
+        static::assertMatchesRegularExpression('{<c r="B2" s="[1-9]\d*"><v>46204\.594097222\d*</v></c>}', $xml);
+        static::assertMatchesRegularExpression('{<c r="C2" s="[1-9]\d*"><v>46368\.4375</v></c>}', $xml);
     }
 }
