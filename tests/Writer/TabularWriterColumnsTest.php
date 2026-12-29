@@ -78,6 +78,10 @@ final class TabularWriterColumnsTest extends TestCase
 
     public function testOpenSpoutXlsxWriter(): void
     {
+        if (!OpenSpoutWriterTestCase::isOpenSpoutInstalled()) {
+            static::markTestSkipped('OpenSpout is not installed.');
+        }
+
         $this->export(new OpenSpoutXlsxWriter($this->filename, true, false));
 
         static::assertSame(
@@ -88,6 +92,10 @@ final class TabularWriterColumnsTest extends TestCase
 
     public function testOpenSpoutOdsWriter(): void
     {
+        if (!OpenSpoutWriterTestCase::isOpenSpoutInstalled()) {
+            static::markTestSkipped('OpenSpout is not installed.');
+        }
+
         $this->export(new OpenSpoutOdsWriter($this->filename, true, false));
 
         static::assertSame(
@@ -157,9 +165,12 @@ final class TabularWriterColumnsTest extends TestCase
         yield [static fn (string $filename): WriterInterface => new CsvWriter($filename), 'Csv'];
         yield [static fn (string $filename): WriterInterface => new XlsWriter($filename), 'Html'];
         yield [static fn (string $filename): WriterInterface => new XlsxWriter($filename), 'Xlsx'];
-        yield [static fn (string $filename): WriterInterface => new OpenSpoutXlsxWriter($filename), 'Xlsx'];
-        yield [static fn (string $filename): WriterInterface => new OpenSpoutOdsWriter($filename), 'Ods'];
         yield [static fn (string $filename): WriterInterface => new XmlExcelWriter($filename), 'Xml'];
+
+        if (OpenSpoutWriterTestCase::isOpenSpoutInstalled()) {
+            yield [static fn (string $filename): WriterInterface => new OpenSpoutXlsxWriter($filename), 'Xlsx'];
+            yield [static fn (string $filename): WriterInterface => new OpenSpoutOdsWriter($filename), 'Ods'];
+        }
 
         if (PhpSpreadsheetOdsWriter::isPhpSpreadsheetSupported()) {
             yield [static fn (string $filename): WriterInterface => new PhpSpreadsheetOdsWriter($filename), 'Ods'];

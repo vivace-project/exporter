@@ -140,8 +140,11 @@ final class WriterReuseTest extends TestCase
     public static function provideSpreadsheetWriterProducesTheSameCellsWhenItIsReusedCases(): iterable
     {
         yield 'xlsx' => [static fn (string $file): WriterInterface => new XlsxWriter($file), 'xlsx'];
-        yield 'xlsx openspout' => [static fn (string $file): WriterInterface => new OpenSpoutXlsxWriter($file), 'xlsx'];
-        yield 'ods openspout' => [static fn (string $file): WriterInterface => new OpenSpoutOdsWriter($file), 'ods'];
+
+        if (OpenSpoutWriterTestCase::isOpenSpoutInstalled()) {
+            yield 'xlsx openspout' => [static fn (string $file): WriterInterface => new OpenSpoutXlsxWriter($file), 'xlsx'];
+            yield 'ods openspout' => [static fn (string $file): WriterInterface => new OpenSpoutOdsWriter($file), 'ods'];
+        }
 
         if (PhpSpreadsheetOdsWriter::isPhpSpreadsheetSupported()) {
             yield 'ods phpspreadsheet' => [static fn (string $file): WriterInterface => new PhpSpreadsheetOdsWriter($file), 'ods'];

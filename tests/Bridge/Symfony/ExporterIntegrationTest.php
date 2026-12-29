@@ -23,6 +23,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Vivace\Exporter\Bridge\Symfony\DependencyInjection\VivaceExporterExtension;
 use Vivace\Exporter\Bridge\Symfony\VivaceExporterBundle;
 use Vivace\Exporter\ExporterInterface;
+use Vivace\Exporter\Tests\Writer\OpenSpoutWriterTestCase;
 use Vivace\Exporter\Writer\PhpSpreadsheetOdsWriter;
 
 /**
@@ -84,8 +85,14 @@ final class ExporterIntegrationTest extends TestCase
         $ods = 'application/vnd.oasis.opendocument.spreadsheet';
 
         yield 'xlsx' => ['xlsx', [], $xlsx];
-        yield 'xlsx with openspout' => ['xlsx', ['writers' => ['xlsx' => ['engine' => 'openspout']]], $xlsx];
-        yield 'ods' => ['ods', ['exporter' => ['default_writers' => ['ods']]], $ods];
+
+        if (OpenSpoutWriterTestCase::isOpenSpoutInstalled()) {
+            yield 'xlsx with openspout' => ['xlsx', ['writers' => ['xlsx' => ['engine' => 'openspout']]], $xlsx];
+        }
+
+        if (OpenSpoutWriterTestCase::isOpenSpoutInstalled() || PhpSpreadsheetOdsWriter::isPhpSpreadsheetSupported()) {
+            yield 'ods' => ['ods', ['exporter' => ['default_writers' => ['ods']]], $ods];
+        }
 
         if (PhpSpreadsheetOdsWriter::isPhpSpreadsheetSupported()) {
             yield 'ods with phpspreadsheet' => ['ods', ['exporter' => ['default_writers' => ['ods']], 'writers' => ['ods' => ['engine' => 'phpspreadsheet']]], $ods];

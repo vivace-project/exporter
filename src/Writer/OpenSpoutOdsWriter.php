@@ -46,7 +46,7 @@ final class OpenSpoutOdsWriter extends AbstractOpenSpoutWriter
 
     protected function createDateTimeCell(\DateTimeInterface $value): DateTimeCell
     {
-        // OpenSpout converts a date to UTC: as a date in UTC, the time of the value stays as it is, like in XLSX
+        // OpenSpout before 5.17 converts a date to UTC: as a date in UTC, the time of the value stays as it is, like in XLSX
         return new DateTimeCell(new \DateTimeImmutable($value->format('Y-m-d H:i:s'), new \DateTimeZone('UTC')), null);
     }
 }

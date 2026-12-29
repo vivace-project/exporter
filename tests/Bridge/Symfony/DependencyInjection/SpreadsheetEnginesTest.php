@@ -14,6 +14,7 @@ namespace Vivace\Exporter\Tests\Bridge\Symfony\DependencyInjection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Vivace\Exporter\Bridge\Symfony\DependencyInjection\SpreadsheetEngines;
+use Vivace\Exporter\Tests\Writer\OpenSpoutWriterTestCase;
 use Vivace\Exporter\Writer\OpenSpoutOdsWriter;
 use Vivace\Exporter\Writer\OpenSpoutXlsxWriter;
 use Vivace\Exporter\Writer\PhpSpreadsheetOdsWriter;
@@ -84,9 +85,9 @@ final class SpreadsheetEnginesTest extends TestCase
 
     public function testInstalledLibraries(): void
     {
-        // both are development requirements
+        // both are development requirements, but the tests on PHP 8.2 run without OpenSpout
         static::assertTrue(SpreadsheetEngines::installed()->isAvailable('xlsx', 'phpspreadsheet'));
-        static::assertTrue(SpreadsheetEngines::installed()->isAvailable('xlsx', 'openspout'));
+        static::assertSame(OpenSpoutWriterTestCase::isOpenSpoutInstalled(), SpreadsheetEngines::installed()->isAvailable('xlsx', 'openspout'));
         static::assertSame(PhpSpreadsheetOdsWriter::isPhpSpreadsheetSupported(), SpreadsheetEngines::installed()->isAvailable('ods', 'phpspreadsheet'));
     }
 }

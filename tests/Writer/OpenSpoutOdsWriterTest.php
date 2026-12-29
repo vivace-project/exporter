@@ -42,8 +42,8 @@ final class OpenSpoutOdsWriterTest extends OpenSpoutWriterTestCase
 
     protected function assertDatesInXml(string $xml): void
     {
-        // OpenSpout writes dates in UTC: the time of the value, not 09:30 or 12:15
-        static::assertSame(2, substr_count($xml, 'office:value-type="date" calcext:value-type="date" office:date-value="2026-12-12T10:30:00Z"'));
-        static::assertSame(1, substr_count($xml, 'office:value-type="date" calcext:value-type="date" office:date-value="2026-07-01T14:15:30Z"'));
+        // the time of the value, not 09:30 or 12:15; OpenSpout before 5.17 writes it in UTC with a Z, since then without a time zone
+        static::assertSame(2, preg_match_all('/office:value-type="date" calcext:value-type="date" office:date-value="2026-12-12T10:30:00Z?"/', $xml));
+        static::assertSame(1, preg_match_all('/office:value-type="date" calcext:value-type="date" office:date-value="2026-07-01T14:15:30Z?"/', $xml));
     }
 }

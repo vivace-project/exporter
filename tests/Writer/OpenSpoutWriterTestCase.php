@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Vivace\Exporter\Tests\Writer;
 
+use Composer\InstalledVersions;
 use Vivace\Exporter\Exception\InvalidDataFormatException;
 use Vivace\Exporter\Exception\RuntimeException;
 use Vivace\Exporter\Tests\Writer\Fixtures\ShortWriteStream;
@@ -22,6 +23,15 @@ use Vivace\Exporter\Writer\AbstractOpenSpoutWriter;
 abstract class OpenSpoutWriterTestCase extends SpreadsheetWriterTestCase
 {
     private ?string $temporaryDirectory = null;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (!self::isOpenSpoutInstalled()) {
+            static::markTestSkipped('OpenSpout is not installed.');
+        }
+    }
 
     protected function tearDown(): void
     {
@@ -39,6 +49,15 @@ abstract class OpenSpoutWriterTestCase extends SpreadsheetWriterTestCase
         }
 
         parent::tearDown();
+    }
+
+    /**
+     * OpenSpout is a development requirement, but the tests on PHP 8.2 run without it: all its versions for PHP 8.2
+     * have a security advisory, and Composer installs none of them.
+     */
+    public static function isOpenSpoutInstalled(): bool
+    {
+        return InstalledVersions::isInstalled('openspout/openspout');
     }
 
     public function testTemporaryDirectoryOfTheSystem(): void
