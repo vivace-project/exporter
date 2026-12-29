@@ -6,6 +6,7 @@
 /.* export-ignore
 *.md export-ignore
 /README.md -export-ignore
+/CHANGELOG.md -export-ignore
 /tests export-ignore
 /doc/** -export-ignore
 /bin/console export-ignore
