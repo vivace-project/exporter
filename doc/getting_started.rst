@@ -47,10 +47,10 @@ Files and Streams
 -----------------
 
 The first argument of the file writers is a file name or a PHP stream. They
-refuse to overwrite a file: their constructor throws an exception when the file
-exists already. With ``php://output``, a writer sends the export directly to
-the output, for example as the body of an HTTP response. In a Symfony
-application, the exporter service does this for you (see
+refuse to overwrite an existing file: their constructor throws an exception
+when the file exists already. With ``php://output``, a writer sends the export
+directly to the output, for example as the body of an HTTP response. In a
+Symfony application, the exporter service does this for you (see
 :doc:`/reference/symfony`).
 
 The sitemap and GSA feed writers are different: they write a set of files into
@@ -74,6 +74,9 @@ memory:
 
 .. tip::
 
-    A writer keeps its state between ``open()`` and ``close()``, for example
-    whether it has written the header line already. Use a new writer for each
-    export.
+    A writer can run several exports, one after the other: ``open()`` starts
+    a new export and forgets the state of the previous one, for example
+    whether it has written the header line already. The exporter service of
+    the Symfony integration uses its writers like this. A writer with a file
+    name writes every export to the same file, so the next export replaces
+    the file of the previous one.

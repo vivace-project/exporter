@@ -33,8 +33,23 @@ Writer                         Format      MIME type
 ``FormattedBoolWriter`` is not a format of its own but changes the values for
 another writer (see `Yes and No Instead of Booleans`_).
 
-The header line of the tabular formats (CSV, XLS, XLSX, ODS, Excel XML)
-consists of the keys of the first row.
+.. _outputs-columns:
+
+Rows and Columns
+----------------
+
+The tabular writers (CSV, XLS, XLSX, ODS and Excel XML) take their columns
+from the keys of the first row, which also make the header line. They write
+each value of a later row in the column of its key, whatever the order of the
+keys. A later row may lack a key, its cell stays empty. A key that the first
+row does not have throws a
+``Vivace\Exporter\Exception\InvalidDataFormatException``: the header line is
+written already, so the value would have no column. This happens for example
+with an XML source whose first record lacks an optional element, or with
+chained sources whose rows have different keys (see
+:doc:`/reference/sources`). Make sure that the first row has all keys.
+
+The JSON and XML writers write each row with its own keys.
 
 CSV
 ---
@@ -57,8 +72,20 @@ CSV
 Only ``filename`` is required. The other arguments default to ``,`` for the
 delimiter, ``"`` for the enclosure, ``\`` for the escape character, ``true``
 for ``showHeaders``, ``false`` for ``withBom`` and ``"\n"`` for ``terminate``,
-the line ending. The delimiter, the enclosure and the escape character must be
-single characters. ``withBom`` starts the file with a UTF-8 byte order mark.
+the line ending of each row and of the header line; line breaks inside a value
+stay as they are. The delimiter and the enclosure must be exactly one
+character, the escape character one character or an empty string; otherwise
+the constructor throws a
+``Vivace\Exporter\Exception\InvalidDataFormatException``. ``withBom`` starts
+the file with a UTF-8 byte order mark.
+
+The writer doubles an enclosure inside a value (``"`` becomes ``""``), except
+after the escape character: with the default ``\``, the value ``say \"hi\"``
+becomes ``"say \"hi\""``, which a program that follows RFC 4180 does not read
+back as the original value. With an empty escape
+character (``escape: ''``), the writer doubles every enclosure and writes CSV
+as RFC 4180 describes it. Use it for values that may contain a backslash, such
+as JSON or Windows paths.
 
 .. tip::
 
@@ -101,9 +128,14 @@ The result:
     </customer>
     </customers>
 
-The default element names are ``datas`` and ``data``. The keys of the rows must
-be valid XML element names, and the values must be scalars or ``null``; an
-array or an object throws an exception.
+The default element names are ``datas`` and ``data``. A key that is not a
+valid XML element name becomes one: each character other than a letter, a
+digit, ``_``, ``.`` and ``-`` becomes ``_``, and a name that does not start
+with a letter or ``_`` gets a ``_`` in front. So ``Created At`` becomes
+``Created_At``, and the key ``0`` of a list becomes ``_0``. Valid names, also
+those with letters such as ``é``, stay as they are. A value that contains
+``]]>`` is split into two CDATA sections, so that it reads back unchanged. The
+values must be scalars or ``null``; an array or an object throws an exception.
 
 XLS
 ---
@@ -115,6 +147,11 @@ spreadsheet. It needs no further package::
     use Vivace\Exporter\Writer\XlsWriter;
 
     $writer = new XlsWriter('customers.xls', showHeaders: true);
+
+The writer escapes the keys and the values for HTML, so a value such as
+``<b>Sale</b>`` appears as this text in its cell. An array or an object
+without ``__toString()`` throws a
+``Vivace\Exporter\Exception\InvalidDataFormatException``.
 
 XLSX
 ----
@@ -251,13 +288,18 @@ Excel XML
 ``XmlExcelWriter`` writes a spreadsheet in the XML format of Microsoft Excel
 2003 (SpreadsheetML). Its third argument sets the cell types: a type for all
 columns (such as ``'Number'`` or ``'String'``), an array per column name, or
-``null`` (the default) to use ``Number`` for numeric values and ``String`` for
-all others::
+``null`` (the default) to guess the type of each value: ``Number`` for
+integers, floats and numeric strings, ``Boolean`` for booleans and ``String``
+for all others::
 
     // src/Export/ProductExport.php
     use Vivace\Exporter\Writer\XmlExcelWriter;
 
     $writer = new XmlExcelWriter('products.xml', true, ['ean' => 'String', 'price' => 'Number']);
+
+``null`` gives an empty cell, also in a column with a given type such as
+``Number``. An array or an object without ``__toString()`` throws a
+``Vivace\Exporter\Exception\InvalidDataFormatException``.
 
 Sitemap
 -------
@@ -272,8 +314,27 @@ Each row needs a ``url`` key and may have the keys ``lastmod`` (a date that
     use Vivace\Exporter\Handler;
     use Vivace\Exporter\Writer\SitemapWriter;
 
-    $writer = new SitemapWriter('public/sitemaps', 'products', [], false);
+    $writer = new SitemapWriter('public/sitemaps', 'products', baseUrl: 'https://shop.example.com/sitemaps');
     Handler::create($source, $writer)->export();
+
+The writer names its files after the group name of the second argument
+(``sitemap_products_00001.xml``) and starts a new file after 50,000 URLs or 10
+MB. ``close()`` then writes the sitemap index ``sitemap_products.xml``, which
+lists these files with ``baseUrl``, the public URL of the directory, in front
+of their names. Without a group name, the files are ``sitemap_00001.xml`` and
+so on, and the index is ``sitemap.xml``. The index lists only the files of its
+own writer, not those of other groups in the same directory. ``open()``
+removes the files of a previous export with the same group name, so a smaller
+export leaves no outdated file behind; other files of the directory stay.
+
+Writing the index without a base URL is deprecated since 1.1 and will throw an
+exception in 2.0: pass the base URL, or pass ``false`` as the fourth argument
+(``autoIndex``) to write no index. For one index of several groups, disable
+the automatic index of their writers and write the index yourself after the
+exports::
+
+    // src/Sitemap/SitemapIndex.php
+    use Vivace\Exporter\Writer\SitemapWriter;
 
     SitemapWriter::generateSitemapIndex(
         'public/sitemaps',
@@ -282,18 +343,21 @@ Each row needs a ``url`` key and may have the keys ``lastmod`` (a date that
         'sitemap.xml',
     );
 
-The writer names its files after the group name of the second argument
-(``sitemap_products_00001.xml``) and starts a new file after 50,000 URLs or 10
-MB. ``generateSitemapIndex()`` then writes the index ``sitemap.xml`` that lists
-all files of the directory matching the pattern, with the base URL of the
-second argument. Pass ``false`` as the fourth argument of the writer
-(``autoIndex``) and write the index yourself like this: the automatic index
-that ``close()`` writes otherwise does not list the sitemap files.
+``generateSitemapIndex()`` writes the index ``sitemap.xml``, which lists all
+files of the directory matching the pattern, with the base URL of the second
+argument. With the automatic index disabled, the pattern ``sitemap_*.xml``
+matches no index of a group.
+
+The writer escapes the values for XML, so a URL with a query string such as
+``?page=2&sort=price`` is fine. A single value, such as a URL or the title of
+an image, that is an array or an object without ``__toString()`` throws a
+``Vivace\Exporter\Exception\InvalidDataFormatException``.
 
 For image and video sitemaps, list ``image`` or ``video`` in the third argument
-to declare their XML namespaces. A row of type ``image`` has a list of images,
-a row of type ``video`` an array with the properties of the video; these rows
-have no ``lastmod``, ``changefreq`` or ``priority``::
+to declare their XML namespaces. A row of type ``image`` has a list of images;
+a URL may have up to 1,000 images, and the writer keeps the first 1,000 of a
+longer list. A row of type ``video`` has an array with the properties of the
+video. These rows have no ``lastmod``, ``changefreq`` or ``priority``::
 
     // src/Sitemap/MediaSitemap.php
     $writer = new SitemapWriter('public/sitemaps', 'media', ['image', 'video'], false);
@@ -334,14 +398,17 @@ keys ``url``, ``mime_type`` and ``action``::
     );
 
 The arguments are the directory, the URL of the DTD, the data source and the
-feed type (``full``, ``incremental`` or ``metadata-and-url``).
+feed type (``full``, ``incremental`` or ``metadata-and-url``). Like the sitemap
+writer, it escapes the values for XML, and a value that is an array or an
+object without ``__toString()`` throws a
+``Vivace\Exporter\Exception\InvalidDataFormatException``.
 
 In Memory
 ---------
 
 ``InMemoryWriter`` keeps the rows in an array that ``getElements()`` returns,
-for example in tests. ``close()`` discards the rows, so read them before the
-writer is closed.
+for example in tests. The rows stay available after ``close()``; the next
+``open()`` starts with an empty array.
 
 Yes and No Instead of Booleans
 ------------------------------
@@ -407,7 +474,11 @@ service. This writer creates tab-separated values with the CSV writer::
     }
 
 The format is a short name without spaces, such as the file extension. To add
-the writer to the exporter service, see :doc:`/reference/symfony`.
+the writer to the exporter service, see :doc:`/reference/symfony`. The
+exporter service uses the same writer for every export of its format, so
+``open()`` must start a new export and reset what the writer keeps of the
+previous one, such as a row counter. The ``TsvWriter`` above gets this from the
+CSV writer.
 
 .. _`PhpSpreadsheet`: https://phpspreadsheet.readthedocs.io/
 .. _`OpenSpout`: https://github.com/openspout/openspout

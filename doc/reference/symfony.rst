@@ -42,9 +42,12 @@ and returns a ``StreamedResponse`` that writes the rows while it sends them::
     }
 
 The response has the MIME type of the writer and asks the browser to save the
-file under the given name. ``getAvailableFormats()`` returns the formats of the
-exporter service; ``getResponse()`` throws a ``\RuntimeException`` for any
-other format.
+file under the given name. The name may contain any character: ``/`` and
+``\`` become ``_``, and a name with a quote, a percent sign or characters
+outside printable ASCII, such as ``Orders Zürich.csv``, is sent in UTF-8 as
+RFC 6266 describes it, together with an ASCII fallback.
+``getAvailableFormats()`` returns the formats of the exporter service;
+``getResponse()`` throws a ``\RuntimeException`` for any other format.
 
 The Default Writers
 -------------------
@@ -63,9 +66,14 @@ offer other formats, list them:
 
 The list accepts ``csv``, ``json``, ``ods``, ``xls``, ``xlsx`` and ``xml``;
 ``xlsx`` needs OpenSpout or PhpSpreadsheet, ``ods`` OpenSpout or
-PhpSpreadsheet 5.10 or later. ``ods`` is never a default writer: an
+PhpSpreadsheet 5.10 or later. Any other value, and a format whose library is
+missing, is a configuration error. ``ods`` is never a default writer: an
 application offers it when it lists it, so an update adds no format to its
 exports.
+
+A list in the configuration of an environment, such as
+``config/packages/prod/vivace_exporter.yaml``, replaces the list of
+``config/packages/vivace_exporter.yaml`` instead of adding to it.
 
 XLSX and ODS
 ------------
@@ -149,9 +157,26 @@ semicolon:
                 delimiter: ';'
                 with_bom: true
 
+The bundle checks the characters of the CSV writer when the container is
+compiled: the delimiter and the enclosure must be exactly one character, the
+escape character one character or an empty string, for CSV as RFC 4180
+describes it.
+
 Each option is also available as a container parameter, for example
 ``vivace.exporter.writer.csv.delimiter``. The `Configuration Reference`_ lists
 all options; :doc:`/reference/outputs` explains what they do.
+
+.. note::
+
+    The ``filename`` options of the writers are deprecated since 1.1 and will
+    be removed in 2.0. The exporter service streams the export into the HTTP
+    response, which only works with the default ``php://output``; a path to a
+    file breaks the exporter service from the second request on. Remove the
+    options. To export into a file, create the writer yourself and run the
+    export with ``Vivace\Exporter\Handler`` (see :doc:`/getting_started`).
+    The option ``writers.xml.show_headers`` is deprecated since 1.1 as well:
+    it has no effect, because the XML writer always uses the column names.
+    Remove it.
 
 Adding a Custom Writer
 ----------------------
@@ -231,10 +256,13 @@ These are the available options and their defaults:
 
         writers:
             csv:
-                # where the writer writes; php://output sends the export to the response
+                # deprecated since 1.1 and removed in 2.0, like every
+                # filename option
                 filename: 'php://output'
+                # exactly one character each
                 delimiter: ','
                 enclosure: '"'
+                # one character, or '' for CSV as RFC 4180 describes it
                 escape: '\'
                 # the column names as the first line
                 show_headers: true
@@ -262,7 +290,8 @@ These are the available options and their defaults:
                 temporary_directory: null
             xml:
                 filename: 'php://output'
-                # has no effect: the XML writer writes no header line
+                # deprecated since 1.1, has no effect: the XML writer writes
+                # no header line
                 show_headers: true
                 # the element around all rows
                 main_element: datas

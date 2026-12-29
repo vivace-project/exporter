@@ -76,7 +76,12 @@ columns. Their names become the keys of the row::
     $source = new XmlSourceIterator('customers.xml', mainTag: 'customers', dataTag: 'customer');
 
 The default element names are ``datas`` and ``data``, the defaults of the XML
-writer.
+writer. The source reads the values by element name, so the order of the
+child elements may differ from row to row. The keys of a row come in the order
+in which the elements first appear in the file, and a row without an optional
+element has no key for it. The tabular writers take their columns from the
+first row, so when the first record lacks an optional element, a later record
+with it throws an exception (see :ref:`Rows and Columns <outputs-columns>`).
 
 Excel XML
 ~~~~~~~~~
@@ -89,6 +94,10 @@ Excel 2003 (SpreadsheetML), as the Excel XML writer writes them. With
     use Vivace\Exporter\Source\XmlExcelSourceIterator;
 
     $source = new XmlExcelSourceIterator('customers.xml', hasHeaders: true);
+
+The source reads the value of each cell from its ``Data`` element and ignores
+the whitespace between the elements, so it reads indented files as well. A
+cell without a ``Data`` element gives an empty string.
 
 There is no source for XLSX files.
 
@@ -122,7 +131,8 @@ The source converts the values of the fields:
 
 * ``\DateTimeInterface`` objects with the date format of the third argument
   (default ``'r'``, for example ``Fri, 04 Dec 2026 09:20:00 +0000``);
-* ``\DateInterval`` objects to an ISO 8601 duration (``P1DT2H``);
+* ``\DateInterval`` objects to an ISO 8601 duration (``P1DT2H``), with a minus
+  sign for a negative interval (``-PT2H``);
 * backed enums to their value, or to their name when the fifth argument
   (``useBackedEnumValue``) is ``false``; other enums to their name;
 * arrays and other iterables to a list in brackets (``[a, b]``);
@@ -132,17 +142,21 @@ The source converts the values of the fields:
 When a path runs into ``null`` (an order without customer in the example), the
 column is empty. A path that does not exist throws an exception.
 
-The fourth argument is the batch size (default ``100``)::
+The fourth argument is the batch size (default ``100``), a positive integer or
+``null``::
 
     // src/Export/OrderExport.php
     $source = new DoctrineORMQuerySourceIterator($query, $fields, 'Y-m-d H:i', 500);
 
 .. caution::
 
-    The source clears the entity manager to free memory: at the first row and
-    then every batch size rows. This detaches all managed objects, also those
-    of your application, and discards changes that are not flushed yet. Flush
-    your changes before an export.
+    The source clears the entity manager to free memory every batch size
+    rows, but not at the first row: an export with no more rows than the batch
+    size leaves the entity manager alone. Clearing detaches all managed
+    objects, also those of your application, and discards changes that are
+    not flushed yet. Flush your changes before a larger export, or pass
+    ``null`` as the batch size to never clear the entity manager; all objects
+    of the export then stay in it, and in memory.
 
 Doctrine DBAL
 ~~~~~~~~~~~~~
@@ -219,6 +233,11 @@ other::
 
     $source = new ChainSourceIterator([$customersFromDatabase, $customersFromFile]);
     $source->addSource($moreCustomers);
+
+For a tabular format, the first row of the chain defines the columns of the
+export, and a later row with a key it does not have throws an exception (see
+:ref:`Rows and Columns <outputs-columns>`). Give the rows of all sources the
+same keys.
 
 Custom Sources
 --------------
